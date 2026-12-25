@@ -131,6 +131,57 @@ jobs:
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "$dir\Data" -ErrorAction SilentlyContinue
 
+      - name: Load the page in a real browser and prove the script runs
+        shell: pwsh
+        run: |
+          # The one failure a Node test cannot see: the page loads but its
+          # script never executes (a bad CSP, a parse error). That shipped
+          # once as a dead login screen, so check it in a real browser.
+          $exe = if (Test-Path "dist\TallyFlow.exe") { "dist\TallyFlow.exe" } else { "dist\TallyFlow\TallyFlow.exe" }
+          $dir = Split-Path $exe -Parent
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+
+          $session = Join-Path $dir "Data\.session"
+          if (-not (Test-Path $session)) {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            throw "The program never published its local address"
+          }
+          $url = (Get-Content $session -Raw).Trim()
+          Write-Host "Loading the app from its own server"
+
+          $edge = @(
+            "$env:ProgramFiles(x86)\Microsoft\Edge\Application\msedge.exe",
+            "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $edge) {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            throw "Edge was not found on the runner"
+          }
+
+          & $edge --headless=new --disable-gpu --no-sandbox `
+                  --virtual-time-budget=8000 --dump-dom $url > dom.html 2>$null
+          $dom = Get-Content dom.html -Raw
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+          if (-not $dom) { throw "The browser returned an empty page" }
+
+          # On a drive with no password yet the script must rewrite the card
+          # into the setup form. Dead script = the starting state survives.
+          if ($dom -match "Create Your Master Password") {
+            Write-Host "The script ran: the first-run setup screen was built."
+          } elseif ($dom -match "Starting TallyFlow") {
+            throw "The page loaded but its script never ran - it is stuck on the starting screen"
+          } else {
+            throw "The page did not render the expected lock screen"
+          }
+
+          if ($dom -match 'id="lockStuckNote"[^>]*hidden') {
+            Write-Host "The starting notice was correctly taken down."
+          }
+          Remove-Item dom.html -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$dir\Data" -ErrorAction SilentlyContinue
+
       - name: Package the folder build
         if: steps.style.outputs.name == 'onedir'
         shell: pwsh

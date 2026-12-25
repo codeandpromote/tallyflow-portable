@@ -5,11 +5,24 @@
   <div class="lock-card">
     <div class="lock-head">
       <div class="lock-badge">TALLYFLOW</div>
-      <div class="lock-title" id="lockTitle">Unlock Your Books</div>
-      <div class="lock-sub" id="lockSub">Enter the master password for this drive.</div>
+      <div class="lock-title" id="lockTitle">Starting TallyFlow…</div>
+      <div class="lock-sub" id="lockSub">Preparing your books.</div>
     </div>
     <div class="lock-body">
-      <form id="lockForm" autocomplete="off">
+      <!-- The form stays hidden until the script takes over, so a page that
+           failed to run its script looks stuck rather than looking like a
+           password prompt that nobody has a password for. -->
+      <noscript>
+        <div class="lock-error" style="display:block;">
+          This window could not run its program. Close it and start
+          TallyFlow.exe again. If it keeps happening, rebuild the EXE.
+        </div>
+      </noscript>
+      <div class="lock-note" id="lockStuckNote">
+        If this message stays on screen, the program did not start properly.
+        Close the window and run TallyFlow.exe again.
+      </div>
+      <form id="lockForm" autocomplete="off" hidden>
         <label for="lockPw1" id="lockPw1Label">Master Password</label>
         <input type="password" id="lockPw1" autocomplete="current-password" autofocus>
         <div class="pw-strength" id="lockStrengthWrap" hidden><span id="lockStrengthBar"></span></div>

@@ -34,7 +34,6 @@ HEAD = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>TallyFlow — Daily Ledger &amp; Cash Flow</title>
 <style>
 """
@@ -79,6 +78,34 @@ def main():
     body_js = html.split("<script>", 1)[1].rsplit("</script>", 1)[0]
     if "</script" in body_js:
         problems.append("a literal </script> appears inside the JavaScript")
+
+    # The script is inline. A Content-Security-Policy without
+    # script-src 'unsafe-inline' silently blocks the whole application and
+    # leaves a dead page that still looks like a login screen. This shipped
+    # once; never again.
+    csp = re.search(r'http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"', html)
+    if csp:
+        policy = csp.group(1)
+        script_src = re.search(r"script-src ([^;]*)", policy)
+        allowed = script_src.group(1) if script_src else re.search(r"default-src ([^;]*)", policy)
+        allowed = allowed if isinstance(allowed, str) else (allowed.group(1) if allowed else "")
+        if "'unsafe-inline'" not in allowed:
+            problems.append(
+                "the Content-Security-Policy would block the inline script "
+                "(needs script-src 'unsafe-inline')")
+
+    # Author rules that set `display` beat the browser's [hidden] rule, so
+    # every element the lock screen hides would stay on screen without this.
+    if not re.search(r"\[hidden\]\s*\{[^}]*display:\s*none\s*!important", html):
+        problems.append("the [hidden] { display: none !important } guard is missing")
+
+    hidden_classes = set()
+    for cls in re.findall(r'class="([^"]*)"\s+id="[^"]*"\s+hidden', html):
+        hidden_classes.update(cls.split())
+    for cls in sorted(hidden_classes):
+        rule = re.search(r"\.%s\s*\{([^}]*)\}" % re.escape(cls), html)
+        if rule and "display:" in rule.group(1):
+            print("  note: .%s sets display, so it relies on the [hidden] guard" % cls)
 
     print("Wrote %s" % OUT)
     print("  %d bytes, %d lines" % (len(html.encode("utf-8")), html.count("\n") + 1))

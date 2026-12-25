@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>TallyFlow — Daily Ledger &amp; Cash Flow</title>
 <style>
 
@@ -704,6 +703,13 @@
      Everything above this line is the original stylesheet, unchanged.
      =================================================================== */
 
+
+  /* The HTML `hidden` attribute only hides an element through the browser's
+     own `[hidden]{display:none}` rule, which ANY author rule that sets
+     `display` silently beats - .btn and .app-shell both do. Everything the
+     lock screen hides depends on this, so state it once and force it. */
+  [hidden] { display: none !important; }
+
   /* --- Lock screen ------------------------------------------------- */
   .lock-screen {
     position: fixed;
@@ -917,11 +923,24 @@
   <div class="lock-card">
     <div class="lock-head">
       <div class="lock-badge">TALLYFLOW</div>
-      <div class="lock-title" id="lockTitle">Unlock Your Books</div>
-      <div class="lock-sub" id="lockSub">Enter the master password for this drive.</div>
+      <div class="lock-title" id="lockTitle">Starting TallyFlow…</div>
+      <div class="lock-sub" id="lockSub">Preparing your books.</div>
     </div>
     <div class="lock-body">
-      <form id="lockForm" autocomplete="off">
+      <!-- The form stays hidden until the script takes over, so a page that
+           failed to run its script looks stuck rather than looking like a
+           password prompt that nobody has a password for. -->
+      <noscript>
+        <div class="lock-error" style="display:block;">
+          This window could not run its program. Close it and start
+          TallyFlow.exe again. If it keeps happening, rebuild the EXE.
+        </div>
+      </noscript>
+      <div class="lock-note" id="lockStuckNote">
+        If this message stays on screen, the program did not start properly.
+        Close the window and run TallyFlow.exe again.
+      </div>
+      <form id="lockForm" autocomplete="off" hidden>
         <label for="lockPw1" id="lockPw1Label">Master Password</label>
         <input type="password" id="lockPw1" autocomplete="current-password" autofocus>
         <div class="pw-strength" id="lockStrengthWrap" hidden><span id="lockStrengthBar"></span></div>
@@ -2084,6 +2103,9 @@
       const setup = mode === 'setup';
       this.el('lockScreen').hidden = false;
       this.el('appShell').hidden = true;
+      // The script is alive, so swap the starting state for the real form.
+      this.el('lockForm').hidden = false;
+      this.el('lockStuckNote').hidden = true;
       this.el('lockTitle').textContent = setup ? 'Create Your Master Password' : 'Unlock Your Books';
       this.el('lockSub').textContent = setup
         ? 'This password encrypts every ledger on this drive. Choose it once.'

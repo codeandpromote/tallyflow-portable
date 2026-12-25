@@ -13,6 +13,9 @@
       const setup = mode === 'setup';
       this.el('lockScreen').hidden = false;
       this.el('appShell').hidden = true;
+      // The script is alive, so swap the starting state for the real form.
+      this.el('lockForm').hidden = false;
+      this.el('lockStuckNote').hidden = true;
       this.el('lockTitle').textContent = setup ? 'Create Your Master Password' : 'Unlock Your Books';
       this.el('lockSub').textContent = setup
         ? 'This password encrypts every ledger on this drive. Choose it once.'

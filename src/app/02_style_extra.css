@@ -4,6 +4,13 @@
      Everything above this line is the original stylesheet, unchanged.
      =================================================================== */
 
+
+  /* The HTML `hidden` attribute only hides an element through the browser's
+     own `[hidden]{display:none}` rule, which ANY author rule that sets
+     `display` silently beats - .btn and .app-shell both do. Everything the
+     lock screen hides depends on this, so state it once and force it. */
+  [hidden] { display: none !important; }
+
   /* --- Lock screen ------------------------------------------------- */
   .lock-screen {
     position: fixed;
