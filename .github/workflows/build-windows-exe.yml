@@ -135,51 +135,79 @@ jobs:
         shell: pwsh
         run: |
           # The one failure a Node test cannot see: the page loads but its
-          # script never executes (a bad CSP, a parse error). That shipped
-          # once as a dead login screen, so check it in a real browser.
+          # script never executes (a bad CSP, a blocked inline script). That
+          # shipped once as a dead login screen, so check it for real.
+          #
+          # Note the ${env:ProgramFiles(x86)} braces. Without them PowerShell
+          # expands $env:ProgramFiles and leaves "(x86)" as literal text,
+          # giving "C:\Program Files(x86)" - which is what broke this step.
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+            "${env:ProgramFiles}\Microsoft\Edge\Application\msedge.exe",
+            "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+            "${env:ProgramFiles}\Google\Chrome\Application\chrome.exe"
+          )
+          $browser = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+          if (-not $browser) {
+            foreach ($key in @("msedge.exe", "chrome.exe")) {
+              $reg = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$key"
+              if (Test-Path $reg) {
+                $path = (Get-ItemProperty $reg).'(default)'
+                if ($path -and (Test-Path $path)) { $browser = $path; break }
+              }
+            }
+          }
+          if (-not $browser) {
+            $cmd = Get-Command msedge.exe, chrome.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd) { $browser = $cmd.Source }
+          }
+
+          if (-not $browser) {
+            # A runner without any browser is not a fault in the build, and
+            # build_app.py already blocks the specific cause. Warn, continue.
+            Write-Host "::warning::No browser on this runner, so the in-browser check was skipped."
+            exit 0
+          }
+          Write-Host "Using $browser"
+
           $exe = if (Test-Path "dist\TallyFlow.exe") { "dist\TallyFlow.exe" } else { "dist\TallyFlow\TallyFlow.exe" }
           $dir = Split-Path $exe -Parent
-          $p = Start-Process -FilePath $exe -PassThru
+          $proc = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 20
 
           $session = Join-Path $dir "Data\.session"
           if (-not (Test-Path $session)) {
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
             throw "The program never published its local address"
           }
           $url = (Get-Content $session -Raw).Trim()
-          Write-Host "Loading the app from its own server"
 
-          $edge = @(
-            "$env:ProgramFiles(x86)\Microsoft\Edge\Application\msedge.exe",
-            "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
-          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $edge) {
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            throw "Edge was not found on the runner"
+          $profile = Join-Path $env:RUNNER_TEMP "edge-check"
+          $common = @("--disable-gpu", "--no-sandbox", "--no-first-run",
+                      "--user-data-dir=$profile", "--virtual-time-budget=8000", "--dump-dom")
+          $dom = (& $browser "--headless=new" @common $url 2>$null | Out-String)
+          if (-not $dom -or $dom.Length -lt 200) {
+            $dom = (& $browser "--headless" @common $url 2>$null | Out-String)
+          }
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+
+          if (-not $dom -or $dom.Length -lt 200) {
+            throw "The browser returned nothing for the application page"
           }
 
-          & $edge --headless=new --disable-gpu --no-sandbox `
-                  --virtual-time-budget=8000 --dump-dom $url > dom.html 2>$null
-          $dom = Get-Content dom.html -Raw
-          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-
-          if (-not $dom) { throw "The browser returned an empty page" }
-
-          # On a drive with no password yet the script must rewrite the card
-          # into the setup form. Dead script = the starting state survives.
+          # On a drive with no password yet, a working script must replace the
+          # starting card with the first-run setup form. A dead script leaves
+          # the starting state exactly as it was served.
           if ($dom -match "Create Your Master Password") {
             Write-Host "The script ran: the first-run setup screen was built."
           } elseif ($dom -match "Starting TallyFlow") {
-            throw "The page loaded but its script never ran - it is stuck on the starting screen"
+            throw "The page loaded but its script never ran - stuck on the starting screen"
           } else {
             throw "The page did not render the expected lock screen"
           }
 
-          if ($dom -match 'id="lockStuckNote"[^>]*hidden') {
-            Write-Host "The starting notice was correctly taken down."
-          }
-          Remove-Item dom.html -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force $profile -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "$dir\Data" -ErrorAction SilentlyContinue
 
       - name: Package the folder build
