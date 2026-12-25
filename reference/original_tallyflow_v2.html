@@ -1,0 +1,4209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TallyFlow — Daily Ledger & Cash Flow</title>
+<style>
+  :root {
+    --tally-teal: #0f4c5c;
+    --tally-teal-dark: #09323d;
+    --tally-teal-light: #e6f2f5;
+    --tally-gold: #f59e0b;
+    --tally-gold-bg: #fef3c7;
+    --tally-paper: #faf9f5;
+    --surface: #ffffff;
+    --border: #d8dee4;
+    --border-strong: #94a3b8;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--tally-paper);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+    height: 100%;
+  }
+
+  /* Layout Shell */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Top Tally Header */
+  .topbar {
+    background: var(--tally-teal);
+    color: #fff;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-bottom: 3px solid var(--tally-gold);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    background: var(--tally-gold);
+    color: #1e293b;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    letter-spacing: 0.4px;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.2px;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: #cbd5e1;
+    display: block;
+  }
+
+  .company-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .company-pill {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+  .company-pill:hover { background: rgba(255,255,255,0.22); }
+  .key-hint {
+    background: rgba(245, 158, 11, 0.25);
+    color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    background: var(--tally-teal-dark);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-tab:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .nav-tab.active {
+    color: #fde68a;
+    border-bottom-color: var(--tally-gold);
+    background: rgba(255,255,255,0.08);
+  }
+
+  /* Main Workspace + Tally Right Sidebar */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .main-content {
+    flex: 1;
+    padding: 14px;
+    overflow-y: auto;
+    min-width: 0;
+  }
+
+  /* Iconic Tally Right Button Bar */
+  .tally-sidebar {
+    width: 176px;
+    background: #e9eff3;
+    border-left: 1px solid var(--border);
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .sidebar-section-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    padding: 4px 4px 2px;
+  }
+  .fkey-btn {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 7px 8px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    transition: all 0.12s;
+  }
+  .fkey-btn:hover {
+    border-color: var(--tally-teal);
+    background: var(--tally-teal-light);
+    transform: translateY(-1px);
+  }
+  .fkey-code {
+    background: var(--tally-teal);
+    color: #fde68a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    min-width: 28px;
+    text-align: center;
+  }
+  .sidebar-divider {
+    height: 1px;
+    background: #cbd5e1;
+    margin: 4px 0;
+  }
+  .master-ctrl-btn {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+  .master-ctrl-btn:hover {
+    background: #fde68a;
+    border-color: #b45309;
+  }
+  .master-ctrl-code {
+    background: #b45309;
+    color: #fffbeb;
+  }
+  .master-panel .panel-header {
+    background: #fef3c7;
+    border-bottom-color: #f59e0b;
+  }
+  .master-panel .panel-title {
+    color: #78350f;
+  }
+
+  /* Cards & Grids */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .kpi-value {
+    font-size: 20px;
+    font-weight: 800;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-blue { color: var(--blue); }
+  .text-teal { color: var(--tally-teal); }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .panel-header {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--tally-teal);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-body { padding: 14px; }
+
+  /* Two-column dashboard grid */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    transition: all 0.12s;
+  }
+  .btn:hover { background: #f1f5f9; }
+  .btn-primary {
+    background: var(--tally-teal);
+    color: #fff;
+    border-color: var(--tally-teal);
+  }
+  .btn-primary:hover { background: var(--tally-teal-dark); }
+  .btn-gold {
+    background: var(--tally-gold);
+    color: #1e293b;
+    border-color: #d97706;
+  }
+  .btn-gold:hover { background: #eab308; }
+  .btn-danger {
+    background: var(--red-bg);
+    color: var(--red);
+    border-color: #fecaca;
+  }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+  input, select, textarea {
+    font-family: inherit;
+    font-size: 13.5px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--tally-teal);
+    box-shadow: 0 0 0 2px rgba(15, 76, 92, 0.15);
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    width: 100%;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: #f1f5f9;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1.5px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+  tr:hover td { background: #f8fafc; }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Voucher Type Badges */
+  .vbadge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .vb-receipt { background: var(--green-bg); color: var(--green); }
+  .vb-payment { background: var(--red-bg); color: var(--red); }
+  .vb-sales { background: var(--blue-bg); color: var(--blue); }
+  .vb-purchase { background: var(--tally-gold-bg); color: #b45309; }
+  .vb-contra { background: var(--purple-bg); color: var(--purple); }
+  .vb-journal { background: #f1f5f9; color: #475569; }
+
+  /* Filter Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar input, .toolbar select {
+    width: auto;
+    min-width: 120px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+
+  /* Chart Container */
+  .chart-box {
+    position: relative;
+    height: 240px;
+    width: 100%;
+  }
+  #cashflowCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Tally Voucher Entry Strip */
+  .voucher-header-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--tally-teal-light);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vtype-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .vtype-pill {
+    padding: 5px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .vtype-pill.active {
+    background: var(--tally-teal);
+    color: #fde68a;
+    border-color: var(--tally-teal);
+  }
+
+  .dr-cr-preview {
+    background: #f8fafc;
+    border: 1px dashed var(--border-strong);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.52);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #fff;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    background: var(--tally-teal);
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 15px; }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .modal-close:hover { color: #fff; }
+  .modal-body { padding: 16px; }
+  .modal-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #f8fafc;
+  }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: #0f172a;
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    border-left: 4px solid var(--tally-gold);
+  }
+
+  /* Cash Flow Statement Table */
+  .cf-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .cf-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+  }
+  .cf-row.total {
+    border-top: 2px solid var(--tally-teal);
+    border-bottom: 2px solid var(--tally-teal);
+    font-weight: 800;
+    padding: 9px 0;
+    margin-top: 4px;
+  }
+
+  /* Rokad / Two-Column Khata Report */
+  .rokad-sheet {
+    background: #fff;
+    border: 1.5px solid var(--tally-teal);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .rokad-top {
+    background: var(--tally-teal-light);
+    border-bottom: 1.5px solid var(--tally-teal);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .rokad-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rokad-col {
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .rokad-col:first-child {
+    border-right: 1.5px solid var(--tally-teal);
+  }
+  .rokad-col-head {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1.5px solid var(--border-strong);
+    display: flex;
+    justify-content: space-between;
+  }
+  .rokad-entry {
+    display: grid;
+    grid-template-columns: 105px 1fr auto;
+    gap: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px dashed #cbd5e1;
+    align-items: start;
+    font-size: 12.5px;
+  }
+  .rokad-amt {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    padding-right: 6px;
+    border-right: 1px solid #e2e8f0;
+  }
+  .rokad-sublist {
+    margin: 4px 0 0 0;
+    padding-left: 10px;
+    border-left: 2px solid #cbd5e1;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .rokad-subitem {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 1px 0;
+  }
+  .rokad-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: var(--tally-teal);
+    white-space: nowrap;
+  }
+  .rokad-col-total {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 2px solid var(--tally-teal);
+    display: flex;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: 13.5px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .dash-grid, .cf-split, .rokad-cols { grid-template-columns: 1fr; }
+    .rokad-col:first-child { border-right: none; border-bottom: 1.5px solid var(--tally-teal); }
+    .tally-sidebar {
+      display: none;
+    }
+  }
+
+  /* Print Styles */
+  @media print {
+    .topbar, .nav-tabs, .tally-sidebar, .no-print { display: none !important; }
+    body, .app-shell, .main-content { background: #fff; padding: 0; }
+    .panel, .rokad-sheet { border: 1px solid #333; box-shadow: none; }
+    .rokad-cols { grid-template-columns: 1fr 1fr !important; }
+    .rokad-col:first-child { border-right: 1px solid #333 !important; border-bottom: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">TALLYFLOW</div>
+      <div>
+        <div class="brand-title">Daily Ledger &amp; Cash Flow</div>
+        <span class="brand-sub" id="activeFyLabel">FY 2026-27 • 100% Offline Local Storage</span>
+      </div>
+    </div>
+    <div class="company-bar">
+      <button class="company-pill" id="btnSwitchCompany" title="Switch or Manage Companies (F3)">
+        <span id="activeCompanyName">Loading...</span>
+        <span class="key-hint">F3</span>
+      </button>
+      <button class="company-pill" id="btnQuickBackup" title="Export JSON / Excel (.xlsx) / PDF (Alt+E)">
+        <span>Backup / Export</span>
+        <span class="key-hint">Alt+E</span>
+      </button>
+      <button class="company-pill" id="btnRefreshApp" title="Refresh Screen &amp; Recalculate Balances">
+        <span>&#x21bb; Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs no-print" id="navTabs">
+    <button class="nav-tab active" data-view="gateway">Gateway</button>
+    <button class="nav-tab" data-view="voucher">Voucher Entry</button>
+    <button class="nav-tab" data-view="daybook">Day Book</button>
+    <button class="nav-tab" data-view="cashbook">Cash &amp; Bank Book</button>
+    <button class="nav-tab" data-view="cashflow">Cash Flow</button>
+    <button class="nav-tab" data-view="rokad">Rokad Sheet</button>
+    <button class="nav-tab" data-view="parties">Party Ledgers</button>
+  </nav>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <main class="main-content" id="mainContent">
+      <!-- Views rendered dynamically -->
+    </main>
+
+    <!-- Tally Right Shortcut Bar -->
+    <aside class="tally-sidebar no-print">
+      <div class="sidebar-section-label">Vouchers</div>
+      <button class="fkey-btn" data-action="voucher:Contra"><span class="fkey-code">F4</span> Contra</button>
+      <button class="fkey-btn" data-action="voucher:Payment"><span class="fkey-code">F5</span> Payment</button>
+      <button class="fkey-btn" data-action="voucher:Receipt"><span class="fkey-code">F6</span> Money Received</button>
+      <button class="fkey-btn" data-action="voucher:Journal"><span class="fkey-code">F7</span> Journal</button>
+      <button class="fkey-btn" data-action="voucher:Sales"><span class="fkey-code">F8</span> Sales</button>
+      <button class="fkey-btn" data-action="voucher:Purchase"><span class="fkey-code">F9</span> Purchase</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label">Registers</div>
+      <button class="fkey-btn" data-action="view:daybook"><span class="fkey-code">D</span> Day Book</button>
+      <button class="fkey-btn" data-action="view:cashbook"><span class="fkey-code">C</span> Cash Book</button>
+      <button class="fkey-btn" data-action="view:cashflow"><span class="fkey-code">F</span> Cash Flow</button>
+      <button class="fkey-btn" data-action="view:rokad"><span class="fkey-code">R</span> Rokad Sheet</button>
+      <button class="fkey-btn" data-action="view:parties"><span class="fkey-code">L</span> Ledgers</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label" style="color:#b45309;">Master Control</div>
+      <button class="fkey-btn master-ctrl-btn" data-action="view:master"><span class="fkey-code master-ctrl-code">F10</span> Master Control</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label">System</div>
+      <button class="fkey-btn" data-action="modal:company"><span class="fkey-code">F3</span> Company</button>
+      <button class="fkey-btn" data-action="modal:backup"><span class="fkey-code">Alt+E</span> Export</button>
+      <button class="fkey-btn" data-action="refresh"><span class="fkey-code">&#x21bb;</span> Refresh</button>
+      <button class="fkey-btn" data-action="print"><span class="fkey-code">Ctrl+P</span> Print</button>
+    </aside>
+  </div>
+</div>
+
+<!-- Company Modal (F3) -->
+<div class="modal-backdrop" id="companyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Company Management (F3)</h3>
+      <button class="modal-close" data-close="companyModal">&times;</button>
+    </div>
+    <div class="modal-body" id="companyModalBody"></div>
+  </div>
+</div>
+
+<!-- Payment Modes Modal -->
+<div class="modal-backdrop" id="paymentModesModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="pmModalTitle">Payment Modes</h3>
+      <button class="modal-close" data-close="paymentModesModal">&times;</button>
+    </div>
+    <div class="modal-body" id="pmModalBody"></div>
+  </div>
+</div>
+
+<!-- Party Modal -->
+<div class="modal-backdrop" id="partyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="partyModalTitle">Add Party Ledger</h3>
+      <button class="modal-close" data-close="partyModal">&times;</button>
+    </div>
+    <div class="modal-body" id="partyModalBody"></div>
+  </div>
+</div>
+
+<!-- Backup / Export Modal -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Backup, Restore, Excel (.xlsx) &amp; PDF Export</h3>
+      <button class="modal-close" data-close="backupModal">&times;</button>
+    </div>
+    <div class="modal-body" id="backupModalBody"></div>
+  </div>
+</div>
+
+<!-- Confirm Modal (replaces browser confirm()) -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-head">
+      <h3 id="confirmTitle">Confirm Action</h3>
+      <button class="modal-close" data-close="confirmModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage" style="margin:0;"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="confirmModal">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'tallyflow_ledger_v2';
+  const TODAY = '2026-12-16';
+
+  // --- Utilities ---
+  function fmtINR(num) {
+    const n = Number(num) || 0;
+    const abs = Math.abs(n);
+    const formatted = abs.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    return (n < 0 ? '-₹ ' : '₹ ') + formatted;
+  }
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function uid(prefix) {
+    return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function showToast(msg) {
+    const wrap = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.remove(); }, 2800);
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  let confirmCallback = null;
+  function askConfirm(title, message, onConfirm) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMessage').textContent = message;
+    confirmCallback = onConfirm;
+    openModal('confirmModal');
+  }
+
+  // --- Default Seed Data ---
+  function createDefaultData() {
+    const c1 = 'comp_sarvah';
+    const c2 = 'comp_tricon';
+    return {
+      activeCompanyId: c1,
+      companies: [
+        {
+          id: c1,
+          name: 'Sarvah Polyfab Pvt. Ltd.',
+          gstin: '19AABCS1234F1Z5',
+          fy: 'FY 2026-27',
+          openingCash: 185000,
+          openingBank: 640000
+        },
+        {
+          id: c2,
+          name: 'Tricon Polyfabs Pvt. Ltd.',
+          gstin: '19AABCT5678G1Z2',
+          fy: 'FY 2026-27',
+          openingCash: 92000,
+          openingBank: 410000
+        }
+      ],
+      parties: [
+        { id: 'p_1', companyId: c1, name: 'Bengal Agro Packaging', type: 'Debtor', phone: '9830011223', openingBalance: 45000 },
+        { id: 'p_2', companyId: c1, name: 'Haldia Polymer Distributors', type: 'Creditor', phone: '9831144556', openingBalance: -78000 },
+        { id: 'p_3', companyId: c1, name: 'Eastern Cement Sacks Co.', type: 'Debtor', phone: '9433099887', openingBalance: 112000 },
+        { id: 'p_4', companyId: c1, name: 'Howrah Transport & Logistics', type: 'Creditor', phone: '9836077441', openingBalance: 0 },
+        { id: 'p_5', companyId: c2, name: 'Kalyani Woven Mills', type: 'Debtor', phone: '9874022334', openingBalance: 65000 },
+        { id: 'p_6', companyId: c2, name: 'Reliance Granules Depot', type: 'Creditor', phone: '9830566778', openingBalance: -120000 }
+      ],
+      vouchers: [
+        { id: 'v_1', companyId: c1, vno: 'SAL/001', date: '2026-12-12', type: 'Sales', mode: 'Credit', partyId: 'p_1', amount: 84000, narration: 'PP Woven Sacks 25kg batch #402' },
+        { id: 'v_2', companyId: c1, vno: 'RCP/001', date: '2026-12-13', type: 'Receipt', mode: 'Bank', partyId: 'p_3', amount: 75000, narration: 'NEFT part payment against Nov invoice' },
+        { id: 'v_3', companyId: c1, vno: 'PUR/001', date: '2026-12-13', type: 'Purchase', mode: 'Credit', partyId: 'p_2', amount: 110000, narration: 'PP Raffia Granules 1000kg' },
+        { id: 'v_4', companyId: c1, vno: 'PMT/001', date: '2026-12-14', type: 'Payment', mode: 'Cash', partyId: 'p_4', amount: 14500, narration: 'Memari factory freight charges' },
+        { id: 'v_5', companyId: c1, vno: 'SAL/002', date: '2026-12-15', type: 'Sales', mode: 'Cash', partyId: '', amount: 22400, narration: 'Counter cash sale — BOPP laminated bags' },
+        { id: 'v_6', companyId: c1, vno: 'PMT/002', date: '2026-12-15', type: 'Payment', mode: 'Bank', partyId: 'p_2', amount: 95000, narration: 'RTGS settlement to Haldia Polymer' },
+        { id: 'v_7', companyId: c1, vno: 'CNT/001', date: '2026-12-16', type: 'Contra', mode: 'Bank->Cash', partyId: '', amount: 25000, narration: 'Cash withdrawal for daily factory petty cash' },
+        { id: 'v_8', companyId: c1, vno: 'RCP/002', date: '2026-12-16', type: 'Receipt', mode: 'Cash', partyId: 'p_1', amount: 40000, narration: 'Cash received from Bengal Agro' },
+        { id: 'v_9', companyId: c1, vno: 'PMT/003', date: '2026-12-16', type: 'Payment', mode: 'Cash', partyId: '', amount: 3800, narration: 'Diesel & generator maintenance' },
+        { id: 'v_10', companyId: c2, vno: 'SAL/001', date: '2026-12-15', type: 'Sales', mode: 'Credit', partyId: 'p_5', amount: 54000, narration: 'HDPE fabric rolls 1200m' },
+        { id: 'v_11', companyId: c2, vno: 'RCP/001', date: '2026-12-16', type: 'Receipt', mode: 'Bank', partyId: 'p_5', amount: 50000, narration: 'IMPS receipt from Kalyani Woven Mills' }
+      ]
+    };
+  }
+
+  let db = loadDB();
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return createDefaultData();
+  }
+  function saveDB() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    } catch (e) {}
+  }
+  function wipeAllData() {
+    askConfirm(
+      'Delete All Data Completely',
+      'This will permanently erase ALL companies, parties, vouchers, and balances from local storage. Start completely fresh?',
+      () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        db = {
+          activeCompanyId: 'comp_main',
+          companies: [{
+            id: 'comp_main',
+            name: 'My Company',
+            gstin: '',
+            fy: 'FY 2026-27',
+            openingCash: 0,
+            openingBank: 0,
+            paymentModes: defaultPaymentModes()
+          }],
+          parties: [],
+          vouchers: []
+        };
+        ui.selectedPartyId = null;
+        ui.editingVoucherId = null;
+        saveDB();
+        closeModal('companyModal');
+        closeModal('backupModal');
+        updateHeader();
+        render();
+        showToast('All data deleted completely. Starting fresh.');
+      }
+    );
+  }
+
+  // --- UI State ---
+  const ui = {
+    view: 'gateway',
+    voucherType: 'Receipt',
+    editingVoucherId: null,
+    multiSalesMode: false,
+    daybookDate: TODAY,
+    daybookType: 'ALL',
+    daybookSearch: '',
+    cashbookAccount: 'ALL',
+    cashbookFrom: '2026-12-01',
+    cashbookTo: TODAY,
+    cashflowFrom: '2026-12-01',
+    cashflowTo: TODAY,
+    rokadDate: TODAY,
+    rokadScope: 'ALL',
+    partyScope: 'ACTIVE',
+    selectedPartyId: null,
+    partySearch: ''
+  };
+
+  function getActiveCompany() {
+    return db.companies.find(c => c.id === db.activeCompanyId) || db.companies[0];
+  }
+  function getCompanyParties(companyId) {
+    return db.parties.filter(p => p.companyId === companyId);
+  }
+  function getCompanyVouchers(companyId) {
+    return db.vouchers
+      .filter(v => v.companyId === companyId)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  }
+  function getPartyName(partyId) {
+    if (!partyId) return 'Cash / General Account';
+    const p = db.parties.find(x => x.id === partyId);
+    return p ? p.name : 'Unknown Party';
+  }
+  function defaultPaymentModes() {
+    return [
+      { id: 'pm_cash', name: 'Cash', group: 'Cash' },
+      { id: 'pm_bank', name: 'Bank', group: 'Bank' },
+      { id: 'pm_upi', name: 'UPI / GPay', group: 'Bank' },
+      { id: 'pm_neft', name: 'NEFT / RTGS', group: 'Bank' }
+    ];
+  }
+  function getCompanyPaymentModes(companyId) {
+    const c = db.companies.find(x => x.id === companyId);
+    if (!c) return defaultPaymentModes();
+    if (!Array.isArray(c.paymentModes) || c.paymentModes.length === 0) {
+      c.paymentModes = defaultPaymentModes();
+    }
+    return c.paymentModes;
+  }
+  function getPaymentModeGroup(companyId, modeName) {
+    if (!modeName || modeName === 'Credit') return null;
+    const modes = getCompanyPaymentModes(companyId);
+    const found = modes.find(m => m.name === modeName);
+    if (found) return found.group;
+    return modeName.toLowerCase().includes('cash') ? 'Cash' : 'Bank';
+  }
+
+  // --- Accounting Engine (Cash/Bank & Party Balances) ---
+  function getVoucherCashImpact(v) {
+    const amt = Number(v.amount) || 0;
+    if (v.type === 'Contra') {
+      if (v.mode === 'Cash->Bank') return { cashDelta: -amt, bankDelta: amt };
+      if (v.mode === 'Bank->Cash') return { cashDelta: amt, bankDelta: -amt };
+      return { cashDelta: 0, bankDelta: 0 };
+    }
+    if (v.type === 'Journal') return { cashDelta: 0, bankDelta: 0 };
+    if (v.type === 'Receipt' && Array.isArray(v.paymentSplits) && v.paymentSplits.length > 0) {
+      let cDelta = 0, bDelta = 0;
+      v.paymentSplits.forEach(sp => {
+        const sAmt = Number(sp.amount) || 0;
+        const sGrp = getPaymentModeGroup(v.companyId, sp.mode);
+        if (sGrp === 'Bank') bDelta += sAmt;
+        else if (sGrp === 'Cash') cDelta += sAmt;
+      });
+      return { cashDelta: cDelta, bankDelta: bDelta };
+    }
+    const grp = getPaymentModeGroup(v.companyId, v.mode);
+    if (!grp) return { cashDelta: 0, bankDelta: 0 };
+    if (v.type === 'Receipt' || v.type === 'Sales') {
+      return grp === 'Bank' ? { cashDelta: 0, bankDelta: amt } : { cashDelta: amt, bankDelta: 0 };
+    }
+    if (v.type === 'Payment' || v.type === 'Purchase') {
+      return grp === 'Bank' ? { cashDelta: 0, bankDelta: -amt } : { cashDelta: -amt, bankDelta: 0 };
+    }
+    return { cashDelta: 0, bankDelta: 0 };
+  }
+
+  function getVoucherPartyDelta(v) {
+    if (!v.partyId) return 0;
+    const amt = Number(v.amount) || 0;
+    if (v.type === 'Sales') return v.mode === 'Credit' ? amt : 0;
+    if (v.type === 'Purchase') return v.mode === 'Credit' ? -amt : 0;
+    const disc = Number(v.discount) || 0;
+    if (v.type === 'Receipt') return -(amt + disc);
+    if (v.type === 'Payment') return amt + disc;
+    if (v.type === 'Journal') return v.mode === 'Dr' ? amt : -amt;
+    return 0;
+  }
+
+  function computeCompanyBalances(company) {
+    const vouchers = getCompanyVouchers(company.id);
+    let cash = Number(company.openingCash) || 0;
+    let bank = Number(company.openingBank) || 0;
+    let todayIn = 0;
+    let todayOut = 0;
+    let totalSales = 0;
+    let totalPurchases = 0;
+    let totalDiscountGiven = 0;
+    let discountCount = 0;
+
+    vouchers.forEach(v => {
+      const imp = getVoucherCashImpact(v);
+      cash += imp.cashDelta;
+      bank += imp.bankDelta;
+      const netCashBank = imp.cashDelta + imp.bankDelta;
+      if (v.date === TODAY && v.type !== 'Contra') {
+        if (netCashBank > 0) todayIn += netCashBank;
+        if (netCashBank < 0) todayOut += Math.abs(netCashBank);
+      }
+      if (v.type === 'Sales') totalSales += Number(v.amount) || 0;
+      if (v.type === 'Purchase') totalPurchases += Number(v.amount) || 0;
+      if (v.type === 'Receipt' && (Number(v.discount) || 0) > 0) {
+        totalDiscountGiven += Number(v.discount) || 0;
+        discountCount += 1;
+      }
+    });
+
+    const parties = getCompanyParties(company.id);
+    let totalReceivable = 0;
+    let totalPayable = 0;
+    parties.forEach(p => {
+      const bal = computePartyBalance(p);
+      if (bal > 0) totalReceivable += bal;
+      if (bal < 0) totalPayable += Math.abs(bal);
+    });
+
+    return {
+      cash,
+      bank,
+      totalLiquidity: cash + bank,
+      todayIn,
+      todayOut,
+      todayNet: todayIn - todayOut,
+      totalSales,
+      totalPurchases,
+      totalReceivable,
+      totalPayable,
+      totalDiscountGiven,
+      discountCount
+    };
+  }
+
+  function computePartyBalance(party) {
+    let bal = Number(party.openingBalance) || 0;
+    const vouchers = getCompanyVouchers(party.companyId);
+    vouchers.forEach(v => {
+      if (v.partyId === party.id) {
+        bal += getVoucherPartyDelta(v);
+      }
+    });
+    return bal;
+  }
+
+  function getPartyPendingBills(companyId, partyId, excludeVoucherId) {
+    if (!partyId) return [];
+    const vs = getCompanyVouchers(companyId).filter(v => v.partyId === partyId && v.id !== excludeVoucherId);
+    const bills = vs.filter(v => (v.type === 'Sales' || v.type === 'Purchase') && v.mode === 'Credit');
+    const settledMap = {};
+    bills.forEach(b => { settledMap[b.id] = 0; });
+
+    vs.filter(v => v.type === 'Receipt' || v.type === 'Payment').forEach(v => {
+      const disc = Number(v.discount) || 0;
+      if (Array.isArray(v.billAllocations) && v.billAllocations.length > 0) {
+        let remDisc = disc;
+        v.billAllocations.forEach(alloc => {
+          if (settledMap[alloc.billId] === undefined) return;
+          const billObj = bills.find(b => b.id === alloc.billId);
+          const billAmt = billObj ? (Number(billObj.amount) || 0) : 0;
+          settledMap[alloc.billId] += Number(alloc.amount) || 0;
+          if (remDisc > 0 && billObj) {
+            const room = Math.max(0, billAmt - settledMap[alloc.billId]);
+            const dApply = Math.min(remDisc, room);
+            settledMap[alloc.billId] += dApply;
+            remDisc -= dApply;
+          }
+        });
+      } else if (v.againstBillId && settledMap[v.againstBillId] !== undefined) {
+        settledMap[v.againstBillId] += (Number(v.amount) || 0) + disc;
+      }
+    });
+
+    return bills.map(bill => {
+      const amt = Number(bill.amount) || 0;
+      const settled = settledMap[bill.id] || 0;
+      const pending = Math.max(0, amt - settled);
+      const d1 = new Date(bill.date + 'T00:00:00');
+      const d2 = new Date(TODAY + 'T00:00:00');
+      const daysPending = isNaN(d1.getTime()) ? 0 : Math.max(0, Math.round((d2 - d1) / 86400000));
+      return {
+        id: bill.id,
+        vno: bill.vno,
+        date: bill.date,
+        type: bill.type,
+        amount: amt,
+        settled,
+        pending,
+        daysPending
+      };
+    });
+  }
+
+  function nextVoucherNo(companyId, type) {
+    const prefixMap = {
+      Receipt: 'RCP', Payment: 'PMT', Sales: 'SAL',
+      Purchase: 'PUR', Contra: 'CNT', Journal: 'JRN'
+    };
+    const prefix = prefixMap[type] || 'VCH';
+    const count = db.vouchers.filter(v => v.companyId === companyId && v.type === type).length + 1;
+    return prefix + '/' + String(count).padStart(3, '0');
+  }
+
+  function vTypeLabel(type) {
+    return type === 'Receipt' ? 'Money Received' : type;
+  }
+  function badgeClass(type) {
+    return 'vbadge vb-' + type.toLowerCase();
+  }
+
+  // --- Navigation & Header ---
+  function updateHeader() {
+    const comp = getActiveCompany();
+    document.getElementById('activeCompanyName').textContent = comp.name;
+    document.getElementById('activeFyLabel').textContent = comp.fy + (comp.gstin ? ' • GSTIN: ' + comp.gstin : '') + ' • Offline Local';
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === ui.view);
+    });
+  }
+
+  function setView(viewName, extra) {
+    ui.view = viewName;
+    if (extra && extra.voucherType) {
+      ui.voucherType = extra.voucherType;
+      ui.editingVoucherId = null;
+    }
+    updateHeader();
+    render();
+  }
+
+  // --- Render Dispatcher ---
+  function render() {
+    const main = document.getElementById('mainContent');
+    if (ui.view === 'gateway') renderGateway(main);
+    else if (ui.view === 'voucher') renderVoucherEntry(main);
+    else if (ui.view === 'daybook') renderDayBook(main);
+    else if (ui.view === 'cashbook') renderCashBook(main);
+    else if (ui.view === 'cashflow') renderCashFlow(main);
+    else if (ui.view === 'rokad') renderRokadSheet(main);
+    else if (ui.view === 'parties') renderParties(main);
+    else if (ui.view === 'master') renderMasterControl(main);
+  }
+
+  // --- 1. Gateway View ---
+  function renderGateway(main) {
+    const comp = getActiveCompany();
+    const bal = computeCompanyBalances(comp);
+    const recent = getCompanyVouchers(comp.id).slice().reverse().slice(0, 7);
+
+    main.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Cash-in-Hand</div>
+          <div class="kpi-value text-teal">${fmtINR(bal.cash)}</div>
+          <div class="kpi-sub">Opening: ${fmtINR(comp.openingCash)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Bank Balance</div>
+          <div class="kpi-value text-blue">${fmtINR(bal.bank)}</div>
+          <div class="kpi-sub">Total Liquid: ${fmtINR(bal.totalLiquidity)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Today's Cash Flow (${TODAY})</div>
+          <div class="kpi-value ${bal.todayNet >= 0 ? 'text-green' : 'text-red'}">${bal.todayNet >= 0 ? '+' : ''}${fmtINR(bal.todayNet)}</div>
+          <div class="kpi-sub">In: ${fmtINR(bal.todayIn)} • Out: ${fmtINR(bal.todayOut)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Party Outstanding</div>
+          <div class="kpi-value text-green">${fmtINR(bal.totalReceivable)}</div>
+          <div class="kpi-sub">Payables: <span class="text-red">${fmtINR(bal.totalPayable)}</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Discount Given (Till Date)</div>
+          <div class="kpi-value text-blue">${fmtINR(bal.totalDiscountGiven)}</div>
+          <div class="kpi-sub">Across ${bal.discountCount} Money Received ${bal.discountCount === 1 ? 'entry' : 'entries'}</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">7-Day Cash &amp; Bank Flow</div>
+            <div class="toolbar">
+              <button class="btn btn-sm btn-primary" id="gwNewVoucherBtn">+ New Voucher</button>
+              <button class="btn btn-sm" id="gwOpenCashflowBtn">Full Cash Flow</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="chart-box">
+              <canvas id="cashflowCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Quick Voucher Entry</div>
+          </div>
+          <div class="panel-body" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-primary" data-qv="Receipt">F6 • Money Received</button>
+            <button class="btn btn-danger" data-qv="Payment">F5 • Payment (Out)</button>
+            <button class="btn" data-qv="Sales">F8 • Sales</button>
+            <button class="btn" data-qv="Purchase">F9 • Purchase</button>
+            <button class="btn" data-qv="Contra">F4 • Contra (Cash/Bank)</button>
+            <button class="btn" data-qv="Journal">F7 • Journal</button>
+          </div>
+          <div class="panel-header" style="border-top:1px solid var(--border);">
+            <div class="panel-title">Quick Reports</div>
+          </div>
+          <div class="panel-body" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="gwDaybookBtn">Today's Day Book</button>
+            <button class="btn btn-sm" id="gwCashbookBtn">Running Cash Book</button>
+            <button class="btn btn-sm" id="gwPartiesBtn">Party Ledgers (${getCompanyParties(comp.id).length})</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Recent Vouchers — ${escHtml(comp.name)}</div>
+          <button class="btn btn-sm" id="gwAllVouchersBtn">View All in Day Book</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Vch No.</th>
+                <th>Type</th>
+                <th>Party / Account</th>
+                <th>Mode</th>
+                <th>Narration</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${recent.length ? recent.map(v => `
+                <tr>
+                  <td>${escHtml(v.date)}</td>
+                  <td><code>${escHtml(v.vno)}</code></td>
+                  <td><span class="${badgeClass(v.type)}">${escHtml(vTypeLabel(v.type))}</span></td>
+                  <td>${escHtml(getPartyName(v.partyId))}</td>
+                  <td>${escHtml(v.mode)}</td>
+                  <td>${v.againstBillNo ? `<span class="rokad-tag" style="margin-right:4px;">Agst: ${escHtml(v.againstBillNo)}</span>` : ''}${v.discount > 0 ? `<span class="rokad-tag" style="margin-right:4px;background:#fef3c7;color:#92400e;">Disc: ${fmtINR(v.discount)}</span>` : ''}${escHtml(v.narration)}</td>
+                  <td class="num">${fmtINR(v.amount)}</td>
+                </tr>
+              `).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px;">No vouchers yet. Click "+ New Voucher" to record your first entry.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('gwNewVoucherBtn').addEventListener('click', () => setView('voucher'));
+    document.getElementById('gwOpenCashflowBtn').addEventListener('click', () => setView('cashflow'));
+    document.getElementById('gwDaybookBtn').addEventListener('click', () => setView('daybook'));
+    document.getElementById('gwCashbookBtn').addEventListener('click', () => setView('cashbook'));
+    document.getElementById('gwPartiesBtn').addEventListener('click', () => setView('parties'));
+    document.getElementById('gwAllVouchersBtn').addEventListener('click', () => setView('daybook'));
+    main.querySelectorAll('[data-qv]').forEach(b => {
+      b.addEventListener('click', () => setView('voucher', { voucherType: b.dataset.qv }));
+    });
+
+    drawCashFlowChart(comp);
+  }
+
+  function drawCashFlowChart(comp) {
+    const canvas = document.getElementById('cashflowCanvas');
+    if (!canvas) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(280, rect.width);
+    const h = 240;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const days = [];
+    const base = new Date(TODAY + 'T00:00:00');
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(base);
+      d.setDate(base.getDate() - i);
+      const iso = d.toISOString().slice(0, 10);
+      days.push({ iso, label: iso.slice(5), inflow: 0, outflow: 0 });
+    }
+    const vouchers = getCompanyVouchers(comp.id);
+    vouchers.forEach(v => {
+      if (v.type === 'Contra') return;
+      const imp = getVoucherCashImpact(v);
+      const net = imp.cashDelta + imp.bankDelta;
+      const slot = days.find(d => d.iso === v.date);
+      if (slot) {
+        if (net > 0) slot.inflow += net;
+        if (net < 0) slot.outflow += Math.abs(net);
+      }
+    });
+
+    const maxVal = Math.max(10000, ...days.map(d => Math.max(d.inflow, d.outflow)));
+    const padL = 56, padR = 14, padT = 24, padB = 30;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px Inter, sans-serif';
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (plotH * i) / 4;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+      const val = Math.round(maxVal * (1 - i / 4));
+      const lbl = val >= 1000 ? '₹' + Math.round(val / 1000) + 'k' : '₹' + val;
+      ctx.textAlign = 'right';
+      ctx.fillText(lbl, padL - 6, y + 4);
+    }
+
+    const groupW = plotW / days.length;
+    const barW = Math.min(22, Math.max(8, groupW * 0.3));
+    days.forEach((d, idx) => {
+      const cx = padL + groupW * idx + groupW / 2;
+      const inH = (d.inflow / maxVal) * plotH;
+      const outH = (d.outflow / maxVal) * plotH;
+
+      ctx.fillStyle = '#059669';
+      ctx.fillRect(cx - barW - 2, padT + plotH - inH, barW, inH);
+
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(cx + 2, padT + plotH - outH, barW, outH);
+
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.label, cx, h - 10);
+    });
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#059669';
+    ctx.fillRect(padL, 6, 10, 10);
+    ctx.fillStyle = '#334155';
+    ctx.fillText('Inflow', padL + 14, 15);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(padL + 66, 6, 10, 10);
+    ctx.fillStyle = '#334155';
+    ctx.fillText('Outflow', padL + 80, 15);
+  }
+
+  // --- 2. Voucher Entry View ---
+  function renderVoucherEntry(main) {
+    const comp = getActiveCompany();
+    const parties = getCompanyParties(comp.id);
+    const editing = ui.editingVoucherId ? db.vouchers.find(v => v.id === ui.editingVoucherId) : null;
+    const vtype = editing ? editing.type : ui.voucherType;
+    const vdate = editing ? editing.date : TODAY;
+    const vno = editing ? editing.vno : nextVoucherNo(comp.id, vtype);
+
+    const compModes = getCompanyPaymentModes(comp.id).map(m => m.name);
+    const modesByType = {
+      Receipt: compModes,
+      Payment: compModes,
+      Sales: ['Credit', ...compModes],
+      Purchase: ['Credit', ...compModes],
+      Contra: ['Bank->Cash', 'Cash->Bank'],
+      Journal: ['Dr', 'Cr']
+    };
+    const modes = modesByType[vtype] || compModes;
+    const curMode = editing ? editing.mode : modes[0];
+    const showParty = vtype !== 'Contra';
+
+    main.innerHTML = `
+      <div class="panel">
+        <div class="voucher-header-strip">
+          <div class="panel-title">${editing ? 'Edit Voucher' : 'Accounting Voucher Creation'} — ${escHtml(comp.name)}</div>
+          <div class="vtype-pills">
+            ${['Contra', 'Payment', 'Receipt', 'Journal', 'Sales', 'Purchase'].map(t => `
+              <button type="button" class="vtype-pill ${vtype === t ? 'active' : ''}" data-vt="${t}">${vTypeLabel(t)}</button>
+            `).join('')}
+          </div>
+        </div>
+        ${(vtype === 'Sales' && !editing) ? `
+          <div style="padding:8px 14px;background:#f8fafc;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span style="font-size:12.5px;color:var(--text-muted);">Enter one Sales bill or switch to <strong>Multi-Sales</strong> to enter multiple bills at once.</span>
+            <button type="button" class="btn btn-sm ${ui.multiSalesMode ? 'btn-gold' : 'btn-primary'}" id="toggleMultiSalesBtn">
+              ${ui.multiSalesMode ? 'Switch to Single Sales' : '+ Add Multiple Sales'}
+            </button>
+          </div>
+        ` : ''}
+        ${(vtype === 'Sales' && !editing && ui.multiSalesMode) ? `
+          <div id="multiSalesContainer" class="panel-body"></div>
+        ` : `
+        <form id="voucherForm" class="panel-body">
+          <div class="form-grid">
+            ${vtype === 'Sales' ? `
+            <div>
+              <label>Under Which Company (Bill Entry)</label>
+              <div style="display:flex;gap:6px;">
+                <select id="vfCompany" style="flex:1;">
+                  ${db.companies.map(c => `<option value="${c.id}" ${c.id === comp.id ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-sm" id="vfManageCompBtn" title="Add or Manage Companies (F3)">+</button>
+              </div>
+            </div>
+            ` : ''}
+            <div>
+              <label>Voucher Number</label>
+              <input type="text" id="vfVno" value="${escHtml(vno)}" required>
+            </div>
+            <div>
+              <label>Date</label>
+              <input type="date" id="vfDate" value="${escHtml(vdate)}" required>
+            </div>
+            <div>
+              <label>${vtype === 'Contra' ? 'Transfer Direction' : (vtype === 'Journal' ? 'Party Effect' : 'Mode of Payment / Account')}</label>
+              <div style="display:flex;gap:6px;">
+                <select id="vfMode" style="flex:1;">
+                  ${modes.map(m => `<option value="${escHtml(m)}" ${curMode === m ? 'selected' : ''}>${escHtml(m)}</option>`).join('')}
+                </select>
+                ${(vtype !== 'Contra' && vtype !== 'Journal') ? '<button type="button" class="btn btn-sm" id="vfQuickAddMode" title="Add Payment Mode for this Company">+</button>' : ''}
+              </div>
+            </div>
+            ${showParty ? `
+            <div>
+              <label>Party / Ledger Account ${vtype === 'Sales' || vtype === 'Purchase' ? '(or Cash Counter)' : ''}</label>
+              <div style="display:flex;gap:6px;">
+                <select id="vfParty" style="flex:1;">
+                  <option value="">-- Cash / General Expense / Counter --</option>
+                  ${parties.map(p => `<option value="${p.id}" ${(editing && editing.partyId === p.id) ? 'selected' : ''}>${escHtml(p.name)} (${p.type})</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-sm" id="vfQuickAddParty" title="Add New Party">+</button>
+              </div>
+            </div>
+            ` : ''}
+            ${vtype === 'Payment' ? `
+            <div id="vfBillWrap">
+              <label>Against Bill (Bill-by-Bill Ref)</label>
+              <select id="vfAgainstBill">
+                <option value="">-- On Account / Advance --</option>
+              </select>
+            </div>
+            ` : ''}
+            <div>
+              <label>Amount Paid / Recd (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="vfAmount" placeholder="0.00" value="${editing ? editing.amount : ''}" required>
+            </div>
+            ${(vtype === 'Receipt' || vtype === 'Payment') ? `
+            <div>
+              <label>Discount / Deduction (₹)</label>
+              <input type="number" step="0.01" min="0" id="vfDiscount" placeholder="0.00" value="${editing && editing.discount ? editing.discount : 0}">
+            </div>
+            ` : ''}
+          </div>
+
+          ${vtype === 'Receipt' ? '<div id="vfMultiPayBox" style="margin-top:12px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#f8fafc;"></div>' : ''}
+          ${vtype === 'Receipt' ? '<div id="vfMultiBillBox" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#f8fafc;"></div>' : ''}
+          ${(vtype === 'Receipt' || vtype === 'Payment') ? '<div id="vfBillSummary" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;"></div>' : ''}
+
+          <div style="margin-top:12px;">
+            <label>Narration / Description</label>
+            <input type="text" id="vfNarration" placeholder="e.g. Invoice #104, NEFT ref, freight, petty cash..." value="${editing ? escHtml(editing.narration) : ''}">
+          </div>
+
+          <div class="dr-cr-preview" id="vfPreview"></div>
+
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">${editing ? 'Update Voucher' : 'Accept &amp; Save Voucher'}</button>
+            ${editing ? '<button type="button" class="btn" id="vfCancelEdit">Cancel Edit</button>' : ''}
+          </div>
+        </form>
+        `}
+      </div>
+    `;
+
+    main.querySelectorAll('[data-vt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.voucherType = btn.dataset.vt;
+        ui.editingVoucherId = null;
+        if (ui.voucherType !== 'Sales') ui.multiSalesMode = false;
+        renderVoucherEntry(main);
+      });
+    });
+
+    const toggleMsBtn = document.getElementById('toggleMultiSalesBtn');
+    if (toggleMsBtn) {
+      toggleMsBtn.addEventListener('click', () => {
+        ui.multiSalesMode = !ui.multiSalesMode;
+        renderVoucherEntry(main);
+      });
+    }
+
+    if (vtype === 'Sales' && !editing && ui.multiSalesMode) {
+      renderMultiSalesTable(document.getElementById('multiSalesContainer'), comp);
+      return;
+    }
+
+    const vfCompSel = document.getElementById('vfCompany');
+    if (vfCompSel) {
+      vfCompSel.addEventListener('change', e => {
+        db.activeCompanyId = e.target.value;
+        ui.selectedPartyId = null;
+        saveDB();
+        updateHeader();
+        renderVoucherEntry(main);
+        showToast('Bill entry company: ' + getActiveCompany().name);
+      });
+    }
+    const vfManageCompBtn = document.getElementById('vfManageCompBtn');
+    if (vfManageCompBtn) {
+      vfManageCompBtn.addEventListener('click', openCompanyModal);
+    }
+
+    const quickAddModeBtn = document.getElementById('vfQuickAddMode');
+    if (quickAddModeBtn) {
+      quickAddModeBtn.addEventListener('click', () => openPaymentModesModal(comp.id, () => renderVoucherEntry(main)));
+    }
+
+    const quickAddBtn = document.getElementById('vfQuickAddParty');
+    if (quickAddBtn) {
+      quickAddBtn.addEventListener('click', () => openPartyModal(null, () => renderVoucherEntry(main)));
+    }
+
+    const cancelEditBtn = document.getElementById('vfCancelEdit');
+    if (cancelEditBtn) {
+      cancelEditBtn.addEventListener('click', () => {
+        ui.editingVoucherId = null;
+        setView('daybook');
+      });
+    }
+
+    function updatePreview() {
+      const modeEl = document.getElementById('vfMode');
+      const partyEl = document.getElementById('vfParty');
+      const amtEl = document.getElementById('vfAmount');
+      const amt = Number(amtEl.value) || 0;
+      const mode = modeEl ? modeEl.value : '';
+      const partyName = partyEl && partyEl.value ? getPartyName(partyEl.value) : 'Cash / General A/c';
+
+      let drText = '', crText = '';
+      if (vtype === 'Receipt') {
+        drText = mode + ' A/c';
+        crText = partyName;
+      } else if (vtype === 'Payment') {
+        drText = partyName;
+        crText = mode + ' A/c';
+      } else if (vtype === 'Sales') {
+        drText = mode === 'Credit' ? partyName : mode + ' A/c';
+        crText = 'Sales A/c';
+      } else if (vtype === 'Purchase') {
+        drText = 'Purchase A/c';
+        crText = mode === 'Credit' ? partyName : mode + ' A/c';
+      } else if (vtype === 'Contra') {
+        drText = mode === 'Bank->Cash' ? 'Cash A/c' : 'Bank A/c';
+        crText = mode === 'Bank->Cash' ? 'Bank A/c' : 'Cash A/c';
+      } else {
+        drText = mode === 'Dr' ? partyName : 'Adjustment A/c';
+        crText = mode === 'Dr' ? 'Adjustment A/c' : partyName;
+      }
+
+      const discEl = document.getElementById('vfDiscount');
+      const disc = discEl ? (Number(discEl.value) || 0) : 0;
+      const billSel = document.getElementById('vfAgainstBill');
+      const billSummaryEl = document.getElementById('vfBillSummary');
+
+      if (vtype === 'Receipt' && billSummaryEl) {
+        const checkedAllocs = getSelectedMultiBillAllocations();
+        if (checkedAllocs.length > 0) {
+          const totalBillPend = checkedAllocs.reduce((s, a) => s + a.billPending, 0);
+          const remaining = Math.max(0, totalBillPend - amt - disc);
+          const diff = Math.max(0, totalBillPend - amt);
+          billSummaryEl.style.display = 'block';
+          billSummaryEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <strong>Selected Bills (${checkedAllocs.length}):</strong> ${fmtINR(totalBillPend)} &nbsp;|&nbsp;
+                <strong>Money Received:</strong> <span class="text-green">${fmtINR(amt)}</span> &nbsp;|&nbsp;
+                <strong>Discount:</strong> <span class="text-blue">${fmtINR(disc)}</span> &nbsp;|&nbsp;
+                <strong>Amount Pending:</strong> <strong class="${remaining > 0 ? 'text-red' : 'text-green'}">${fmtINR(remaining)}${remaining === 0 ? ' (Settled)' : ''}</strong>
+              </div>
+              ${(amt > 0 && diff > 0 && disc !== diff) ? `<button type="button" class="btn btn-sm" id="vfFillDiscBtn">Set ${fmtINR(diff)} as Discount</button>` : ''}
+            </div>
+          `;
+          const fillBtn = document.getElementById('vfFillDiscBtn');
+          if (fillBtn && discEl) {
+            fillBtn.addEventListener('click', () => {
+              discEl.value = diff.toFixed(2);
+              updatePreview();
+            });
+          }
+        } else {
+          billSummaryEl.style.display = 'none';
+        }
+      } else if (billSummaryEl && billSel && billSel.value) {
+        const opt = billSel.selectedOptions[0];
+        const billPend = opt ? (parseFloat(opt.dataset.pending) || 0) : 0;
+        const remaining = Math.max(0, billPend - amt - disc);
+        const diff = Math.max(0, billPend - amt);
+        billSummaryEl.style.display = 'block';
+        billSummaryEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <strong>Bill Pending:</strong> ${fmtINR(billPend)} &nbsp;|&nbsp;
+              <strong>Paid/Recd:</strong> <span class="text-green">${fmtINR(amt)}</span> &nbsp;|&nbsp;
+              <strong>Discount:</strong> <span class="text-blue">${fmtINR(disc)}</span> &nbsp;|&nbsp;
+              <strong>Amount Pending:</strong> <strong class="${remaining > 0 ? 'text-red' : 'text-green'}">${fmtINR(remaining)}${remaining === 0 ? ' (Settled)' : ''}</strong>
+            </div>
+            ${(amt > 0 && diff > 0 && disc !== diff) ? `<button type="button" class="btn btn-sm" id="vfFillDiscBtn">Set ${fmtINR(diff)} as Discount</button>` : ''}
+          </div>
+        `;
+        const fillBtn = document.getElementById('vfFillDiscBtn');
+        if (fillBtn && discEl) {
+          fillBtn.addEventListener('click', () => {
+            discEl.value = diff.toFixed(2);
+            updatePreview();
+          });
+        }
+      } else if (billSummaryEl) {
+        billSummaryEl.style.display = 'none';
+      }
+
+      document.getElementById('vfPreview').innerHTML = `
+        <div><strong>Dr:</strong> ${escHtml(drText)} &nbsp;|&nbsp; <strong>Cr:</strong> ${escHtml(crText)}</div>
+        <div class="text-teal"><strong>Cash/Bank: ${fmtINR(amt)}${disc > 0 ? ' + Disc: ' + fmtINR(disc) : ''}</strong></div>
+      `;
+    }
+
+    let paymentSplitsState = [];
+    if (vtype === 'Receipt') {
+      if (editing && Array.isArray(editing.paymentSplits) && editing.paymentSplits.length > 0) {
+        paymentSplitsState = editing.paymentSplits.map(sp => ({ mode: sp.mode, amount: Number(sp.amount) || 0 }));
+      } else if (editing) {
+        paymentSplitsState = [{ mode: editing.mode || compModes[0], amount: Number(editing.amount) || 0 }];
+      }
+    }
+
+    function renderMultiPayBox() {
+      const box = document.getElementById('vfMultiPayBox');
+      if (!box) return;
+      if (paymentSplitsState.length === 0) {
+        box.innerHTML = `
+          <div style="padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span style="font-size:12.5px;color:var(--text-muted);">Receiving via multiple payment modes (e.g. Cash + Bank/UPI) for this party?</span>
+            <button type="button" class="btn btn-sm" id="vfAddPaySplitBtn">+ Add Multiple Payments</button>
+          </div>
+        `;
+        document.getElementById('vfAddPaySplitBtn').addEventListener('click', () => {
+          const curMode = document.getElementById('vfMode') ? document.getElementById('vfMode').value : compModes[0];
+          const curAmt = parseFloat(document.getElementById('vfAmount').value) || 0;
+          const secondMode = compModes.find(m => m !== curMode) || compModes[0];
+          paymentSplitsState = [
+            { mode: curMode, amount: curAmt },
+            { mode: secondMode, amount: 0 }
+          ];
+          renderMultiPayBox();
+          updatePreview();
+        });
+        return;
+      }
+
+      box.innerHTML = `
+        <div style="padding:8px 12px;background:#e6f2f5;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:12.5px;color:var(--tally-teal);">Multiple Payments Under Same Party</strong>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm btn-primary" id="vfAddAnotherSplitBtn">+ Add Payment</button>
+            <button type="button" class="btn btn-sm" id="vfResetSinglePayBtn">Single Mode</button>
+          </div>
+        </div>
+        <div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+          ${paymentSplitsState.map((sp, idx) => `
+            <div style="display:grid;grid-template-columns:1fr 150px auto;gap:8px;align-items:center;">
+              <select data-sp-mode="${idx}">
+                ${compModes.map(m => `<option value="${escHtml(m)}" ${sp.mode === m ? 'selected' : ''}>${escHtml(m)}</option>`).join('')}
+              </select>
+              <input type="number" step="0.01" min="0" data-sp-amt="${idx}" value="${sp.amount}" placeholder="Amount (₹)">
+              ${paymentSplitsState.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-sp-del="${idx}">Del</button>` : '<span></span>'}
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      function syncSplitsTotal() {
+        const sum = paymentSplitsState.reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
+        const amtInput = document.getElementById('vfAmount');
+        if (amtInput) amtInput.value = sum > 0 ? sum.toFixed(2) : '';
+        updatePreview();
+      }
+
+      box.querySelectorAll('[data-sp-mode]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          paymentSplitsState[Number(sel.dataset.spMode)].mode = sel.value;
+          updatePreview();
+        });
+      });
+      box.querySelectorAll('[data-sp-amt]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          paymentSplitsState[Number(inp.dataset.spAmt)].amount = parseFloat(inp.value) || 0;
+          syncSplitsTotal();
+        });
+      });
+      box.querySelectorAll('[data-sp-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          paymentSplitsState.splice(Number(btn.dataset.spDel), 1);
+          renderMultiPayBox();
+          syncSplitsTotal();
+        });
+      });
+      document.getElementById('vfAddAnotherSplitBtn').addEventListener('click', () => {
+        paymentSplitsState.push({ mode: compModes[0], amount: 0 });
+        renderMultiPayBox();
+      });
+      document.getElementById('vfResetSinglePayBtn').addEventListener('click', () => {
+        paymentSplitsState = [];
+        renderMultiPayBox();
+        updatePreview();
+      });
+    }
+
+    function getSelectedMultiBillAllocations() {
+      const box = document.getElementById('vfMultiBillBox');
+      if (!box) return [];
+      const res = [];
+      box.querySelectorAll('[data-mb-chk]').forEach(chk => {
+        if (!chk.checked) return;
+        const bid = chk.dataset.mbChk;
+        const amtInput = box.querySelector(`[data-mb-amt="${bid}"]`);
+        const allocAmt = amtInput ? (parseFloat(amtInput.value) || 0) : 0;
+        res.push({
+          billId: bid,
+          billNo: chk.dataset.mbVno || '',
+          billPending: parseFloat(chk.dataset.mbPend) || 0,
+          amount: allocAmt
+        });
+      });
+      return res;
+    }
+
+    function renderMultiBillBox(preselectBillId, existingAllocs) {
+      const box = document.getElementById('vfMultiBillBox');
+      const partyEl = document.getElementById('vfParty');
+      if (!box || !partyEl) return;
+      const pid = partyEl.value;
+      if (!pid) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const existingIds = new Set((existingAllocs || []).map(a => a.billId));
+      const bills = getPartyPendingBills(comp.id, pid, editing ? editing.id : null)
+        .filter(b => b.type === 'Sales' && (b.pending > 0 || existingIds.has(b.id) || (preselectBillId && b.id === preselectBillId)));
+
+      if (!bills.length) {
+        box.style.display = 'block';
+        box.innerHTML = '<div style="padding:10px 12px;font-size:12.5px;color:var(--text-muted);">No pending Sales bills for this party. Entry will be recorded On Account / Advance.</div>';
+        return;
+      }
+
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div style="padding:8px 12px;background:#e6f2f5;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:12.5px;color:var(--tally-teal);">Select Multiple Bills Against This Money Received</strong>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm" id="mbSelectAllBtn">Select All</button>
+            <button type="button" class="btn btn-sm" id="mbClearAllBtn">Clear</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;">Pick</th>
+                <th>Bill No.</th>
+                <th>Date</th>
+                <th class="num">Days Pending</th>
+                <th class="num">Bill Amt</th>
+                <th class="num">Pending</th>
+                <th class="num" style="width:140px;">Allocate (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bills.map(b => {
+                const exAlloc = (existingAllocs || []).find(a => a.billId === b.id);
+                const isChecked = !!exAlloc || (preselectBillId && preselectBillId === b.id);
+                const allocVal = exAlloc ? exAlloc.amount : (isChecked ? b.pending : 0);
+                const dayColor = b.daysPending > 30 ? 'text-red' : (b.daysPending > 15 ? 'text-blue' : '');
+                const dayTxt = b.daysPending === 0 ? 'Today' : (b.daysPending + (b.daysPending === 1 ? ' day' : ' days'));
+                return `
+                  <tr>
+                    <td><input type="checkbox" style="width:auto;" data-mb-chk="${b.id}" data-mb-vno="${escHtml(b.vno)}" data-mb-pend="${b.pending}" ${isChecked ? 'checked' : ''}></td>
+                    <td><code>${escHtml(b.vno)}</code></td>
+                    <td>${escHtml(b.date)}</td>
+                    <td class="num ${dayColor}">${dayTxt}</td>
+                    <td class="num">${fmtINR(b.amount)}</td>
+                    <td class="num text-red">${fmtINR(b.pending)}</td>
+                    <td class="num"><input type="number" step="0.01" min="0" data-mb-amt="${b.id}" value="${allocVal}" ${isChecked ? '' : 'disabled'} style="text-align:right;padding:4px 6px;"></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      function syncAmountFromBills() {
+        const allocs = getSelectedMultiBillAllocations();
+        const sum = allocs.reduce((s, a) => s + a.amount, 0);
+        const amtInput = document.getElementById('vfAmount');
+        if (amtInput && allocs.length > 0) {
+          amtInput.value = sum.toFixed(2);
+        }
+        const narInput = document.getElementById('vfNarration');
+        if (narInput && allocs.length > 0 && (!narInput.value.trim() || narInput.value.startsWith('Agst Ref:'))) {
+          narInput.value = 'Agst Ref: ' + allocs.map(a => a.billNo).join(', ');
+        }
+        updatePreview();
+      }
+
+      box.querySelectorAll('[data-mb-chk]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const bid = chk.dataset.mbChk;
+          const inp = box.querySelector(`[data-mb-amt="${bid}"]`);
+          if (inp) {
+            inp.disabled = !chk.checked;
+            if (chk.checked && (!parseFloat(inp.value) || parseFloat(inp.value) === 0)) {
+              inp.value = chk.dataset.mbPend;
+            }
+            if (!chk.checked) inp.value = 0;
+          }
+          syncAmountFromBills();
+        });
+      });
+
+      box.querySelectorAll('[data-mb-amt]').forEach(inp => {
+        inp.addEventListener('input', syncAmountFromBills);
+      });
+
+      document.getElementById('mbSelectAllBtn').addEventListener('click', () => {
+        box.querySelectorAll('[data-mb-chk]').forEach(chk => {
+          chk.checked = true;
+          const inp = box.querySelector(`[data-mb-amt="${chk.dataset.mbChk}"]`);
+          if (inp) { inp.disabled = false; inp.value = chk.dataset.mbPend; }
+        });
+        syncAmountFromBills();
+      });
+
+      document.getElementById('mbClearAllBtn').addEventListener('click', () => {
+        box.querySelectorAll('[data-mb-chk]').forEach(chk => {
+          chk.checked = false;
+          const inp = box.querySelector(`[data-mb-amt="${chk.dataset.mbChk}"]`);
+          if (inp) { inp.disabled = true; inp.value = 0; }
+        });
+        updatePreview();
+      });
+    }
+
+    function refreshBillOptions(preselectBillId) {
+      const billSel = document.getElementById('vfAgainstBill');
+      const partyEl = document.getElementById('vfParty');
+      if (!billSel || !partyEl) return;
+      const pid = partyEl.value;
+      const bills = getPartyPendingBills(comp.id, pid, editing ? editing.id : null)
+        .filter(b => b.pending > 0 || (preselectBillId && b.id === preselectBillId));
+      billSel.innerHTML = '<option value="">-- On Account / Advance --</option>' +
+        bills.map(b => `<option value="${b.id}" data-vno="${escHtml(b.vno)}" data-pending="${b.pending}" ${preselectBillId === b.id ? 'selected' : ''}>${escHtml(b.vno)} (${escHtml(b.date)} • ${b.daysPending}d) • Bill: ${fmtINR(b.amount)} • Pending: ${fmtINR(b.pending)}</option>`).join('');
+    }
+
+    const partySelEl = document.getElementById('vfParty');
+    if (vtype === 'Receipt') { renderMultiPayBox(); }
+    if (partySelEl && vtype === 'Receipt') {
+      const existingAllocs = editing ? (editing.billAllocations || (editing.againstBillId ? [{ billId: editing.againstBillId, billNo: editing.againstBillNo, amount: editing.amount }] : [])) : [];
+      renderMultiBillBox(ui.preselectBillId || '', existingAllocs);
+      ui.preselectBillId = null;
+      partySelEl.addEventListener('change', () => {
+        renderMultiBillBox('', []);
+        updatePreview();
+      });
+    } else if (partySelEl && document.getElementById('vfAgainstBill')) {
+      refreshBillOptions(editing ? editing.againstBillId : (ui.preselectBillId || ''));
+      ui.preselectBillId = null;
+      partySelEl.addEventListener('change', () => {
+        refreshBillOptions('');
+        updatePreview();
+      });
+      document.getElementById('vfAgainstBill').addEventListener('change', e => {
+        const opt = e.target.selectedOptions[0];
+        const pend = opt ? parseFloat(opt.dataset.pending) : 0;
+        const amtInput = document.getElementById('vfAmount');
+        if (pend > 0 && (!amtInput.value || Number(amtInput.value) === 0)) {
+          amtInput.value = pend;
+        }
+        const narInput = document.getElementById('vfNarration');
+        if (opt && opt.dataset.vno && !narInput.value.trim()) {
+          narInput.value = 'Agst Ref: ' + opt.dataset.vno;
+        }
+        updatePreview();
+      });
+    }
+
+    ['vfMode', 'vfParty', 'vfAmount', 'vfDiscount'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', updatePreview);
+      if (el) el.addEventListener('change', updatePreview);
+    });
+    updatePreview();
+
+    document.getElementById('voucherForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('vfAmount').value);
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid positive amount.');
+        return;
+      }
+      const mode = document.getElementById('vfMode').value;
+      const partyEl = document.getElementById('vfParty');
+      const partyId = partyEl ? partyEl.value : '';
+
+      if ((vtype === 'Sales' || vtype === 'Purchase') && mode === 'Credit' && !partyId) {
+        showToast('Select a Party for Credit ' + vtype + ' vouchers.');
+        return;
+      }
+
+      const multiAllocs = vtype === 'Receipt' ? getSelectedMultiBillAllocations().map(a => ({ billId: a.billId, billNo: a.billNo, amount: a.amount })) : [];
+      const billSel = document.getElementById('vfAgainstBill');
+      const againstBillId = multiAllocs.length === 1 ? multiAllocs[0].billId : (billSel ? billSel.value : '');
+      const againstBillOpt = billSel && againstBillId ? billSel.selectedOptions[0] : null;
+      const againstBillNo = multiAllocs.length > 0
+        ? multiAllocs.map(a => a.billNo).join(', ')
+        : (againstBillOpt ? (againstBillOpt.dataset.vno || '') : '');
+
+      const discEl = document.getElementById('vfDiscount');
+      const discount = discEl ? (parseFloat(discEl.value) || 0) : 0;
+
+      const activeSplits = (vtype === 'Receipt' && paymentSplitsState.length > 0)
+        ? paymentSplitsState.filter(sp => (Number(sp.amount) || 0) > 0).map(sp => ({ mode: sp.mode, amount: Number(sp.amount) || 0 }))
+        : [];
+      const finalMode = activeSplits.length > 0
+        ? activeSplits.map(sp => sp.mode).join(' + ')
+        : mode;
+
+      const payload = {
+        id: editing ? editing.id : uid('v'),
+        companyId: comp.id,
+        vno: document.getElementById('vfVno').value.trim() || nextVoucherNo(comp.id, vtype),
+        date: document.getElementById('vfDate').value,
+        type: vtype,
+        mode: finalMode,
+        paymentSplits: activeSplits,
+        partyId,
+        againstBillId,
+        againstBillNo,
+        billAllocations: multiAllocs,
+        amount,
+        discount,
+        narration: document.getElementById('vfNarration').value.trim()
+      };
+
+      if (editing) {
+        const idx = db.vouchers.findIndex(v => v.id === editing.id);
+        if (idx >= 0) db.vouchers[idx] = payload;
+        ui.editingVoucherId = null;
+        showToast('Voucher updated: ' + payload.vno);
+      } else {
+        db.vouchers.push(payload);
+        showToast('Saved ' + vTypeLabel(vtype) + ' ' + payload.vno + ' (' + fmtINR(amount) + ')');
+      }
+      saveDB();
+      setView('daybook');
+    });
+  }
+
+  function renderMultiSalesTable(container, defaultComp) {
+    if (!container) return;
+    function makeBillNo(cid, offset) {
+      const count = db.vouchers.filter(v => v.companyId === cid && v.type === 'Sales').length + 1 + offset;
+      return 'SAL/' + String(count).padStart(3, '0');
+    }
+
+    const rows = [
+      { companyId: defaultComp.id, date: TODAY, vno: makeBillNo(defaultComp.id, 0), mode: 'Credit', partyId: '', amount: '', narration: '' },
+      { companyId: defaultComp.id, date: TODAY, vno: makeBillNo(defaultComp.id, 1), mode: 'Credit', partyId: '', amount: '', narration: '' }
+    ];
+
+    function draw() {
+      const totalAmt = rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Date</th>
+                <th>Bill No.</th>
+                <th>Mode</th>
+                <th>Party</th>
+                <th class="num">Amount (₹)</th>
+                <th>Narration</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, idx) => {
+                const rParties = getCompanyParties(r.companyId);
+                const rModes = ['Credit', ...getCompanyPaymentModes(r.companyId).map(m => m.name)];
+                return `
+                  <tr>
+                    <td style="min-width:140px;">
+                      <select data-ms-comp="${idx}">
+                        ${db.companies.map(c => `<option value="${c.id}" ${r.companyId === c.id ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td><input type="date" data-ms-date="${idx}" value="${escHtml(r.date)}" style="min-width:125px;"></td>
+                    <td><input type="text" data-ms-vno="${idx}" value="${escHtml(r.vno)}" style="min-width:90px;"></td>
+                    <td>
+                      <select data-ms-mode="${idx}" style="min-width:100px;">
+                        ${rModes.map(m => `<option value="${escHtml(m)}" ${r.mode === m ? 'selected' : ''}>${escHtml(m)}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td style="min-width:155px;">
+                      <select data-ms-party="${idx}">
+                        <option value="">-- Cash / Counter --</option>
+                        ${rParties.map(p => `<option value="${p.id}" ${r.partyId === p.id ? 'selected' : ''}>${escHtml(p.name)}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td><input type="number" step="0.01" min="0" data-ms-amt="${idx}" value="${r.amount}" placeholder="0.00" style="min-width:105px;text-align:right;"></td>
+                    <td><input type="text" data-ms-nar="${idx}" value="${escHtml(r.narration)}" placeholder="Bill details..." style="min-width:130px;"></td>
+                    <td>${rows.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-ms-del="${idx}">Del</button>` : ''}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn" id="msAddRowBtn">+ Add Another Sales Row</button>
+            <span style="font-size:13px;">Bills: <strong>${rows.length}</strong> • Total: <strong class="text-teal" id="msTotalLbl">${fmtINR(totalAmt)}</strong></span>
+          </div>
+          <button type="button" class="btn btn-primary" id="msSaveAllBtn">Accept &amp; Save All Sales Bills</button>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-ms-comp]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const i = Number(sel.dataset.msComp);
+          rows[i].companyId = sel.value;
+          rows[i].partyId = '';
+          rows[i].vno = makeBillNo(sel.value, rows.slice(0, i).filter(x => x.companyId === sel.value).length);
+          draw();
+        });
+      });
+      container.querySelectorAll('[data-ms-date]').forEach(el => el.addEventListener('change', () => { rows[Number(el.dataset.msDate)].date = el.value; }));
+      container.querySelectorAll('[data-ms-vno]').forEach(el => el.addEventListener('input', () => { rows[Number(el.dataset.msVno)].vno = el.value; }));
+      container.querySelectorAll('[data-ms-mode]').forEach(el => el.addEventListener('change', () => { rows[Number(el.dataset.msMode)].mode = el.value; }));
+      container.querySelectorAll('[data-ms-party]').forEach(el => el.addEventListener('change', () => { rows[Number(el.dataset.msParty)].partyId = el.value; }));
+      container.querySelectorAll('[data-ms-nar]').forEach(el => el.addEventListener('input', () => { rows[Number(el.dataset.msNar)].narration = el.value; }));
+      container.querySelectorAll('[data-ms-amt]').forEach(el => {
+        el.addEventListener('input', () => {
+          rows[Number(el.dataset.msAmt)].amount = el.value;
+          const sum = rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+          const lbl = document.getElementById('msTotalLbl');
+          if (lbl) lbl.textContent = fmtINR(sum);
+        });
+      });
+      container.querySelectorAll('[data-ms-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rows.splice(Number(btn.dataset.msDel), 1);
+          draw();
+        });
+      });
+
+      document.getElementById('msAddRowBtn').addEventListener('click', () => {
+        const lastComp = rows.length ? rows[rows.length - 1].companyId : defaultComp.id;
+        const sameCompCount = rows.filter(x => x.companyId === lastComp).length;
+        rows.push({
+          companyId: lastComp,
+          date: TODAY,
+          vno: makeBillNo(lastComp, sameCompCount),
+          mode: 'Credit',
+          partyId: '',
+          amount: '',
+          narration: ''
+        });
+        draw();
+      });
+
+      document.getElementById('msSaveAllBtn').addEventListener('click', () => {
+        const validRows = rows.filter(r => (parseFloat(r.amount) || 0) > 0);
+        if (!validRows.length) {
+          showToast('Enter a positive amount in at least one Sales row.');
+          return;
+        }
+        for (let i = 0; i < validRows.length; i++) {
+          if (validRows[i].mode === 'Credit' && !validRows[i].partyId) {
+            showToast('Select a Party for Credit Sales bill ' + (validRows[i].vno || ('#' + (i + 1))));
+            return;
+          }
+        }
+        let savedSum = 0;
+        validRows.forEach(r => {
+          const amt = parseFloat(r.amount) || 0;
+          savedSum += amt;
+          db.vouchers.push({
+            id: uid('v'),
+            companyId: r.companyId,
+            vno: r.vno.trim() || makeBillNo(r.companyId, 0),
+            date: r.date || TODAY,
+            type: 'Sales',
+            mode: r.mode,
+            partyId: r.partyId,
+            againstBillId: '',
+            againstBillNo: '',
+            billAllocations: [],
+            amount: amt,
+            discount: 0,
+            narration: r.narration.trim()
+          });
+        });
+        saveDB();
+        ui.multiSalesMode = false;
+        showToast('Saved ' + validRows.length + ' Sales bills (' + fmtINR(savedSum) + ')');
+        setView('daybook');
+      });
+    }
+
+    draw();
+  }
+
+  // --- 3. Day Book View ---
+  function renderDayBook(main) {
+    const comp = getActiveCompany();
+    const all = getCompanyVouchers(comp.id);
+    const filtered = all.filter(v => {
+      if (ui.daybookDate && v.date !== ui.daybookDate) return false;
+      if (ui.daybookType !== 'ALL' && v.type !== ui.daybookType) return false;
+      if (ui.daybookSearch) {
+        const q = ui.daybookSearch.toLowerCase();
+        const hay = (v.vno + ' ' + getPartyName(v.partyId) + ' ' + v.narration + ' ' + v.mode).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // Precompute bill age & due status for all credit bills in this company
+    const billStatusById = {};
+    getCompanyParties(comp.id).forEach(p => {
+      getPartyPendingBills(comp.id, p.id, null).forEach(b => {
+        billStatusById[b.id] = b;
+      });
+    });
+
+    let totalIn = 0, totalOut = 0, totalDueShown = 0;
+    filtered.forEach(v => {
+      if (billStatusById[v.id]) totalDueShown += billStatusById[v.id].pending;
+      if (v.type === 'Contra') return;
+      const imp = getVoucherCashImpact(v);
+      const net = imp.cashDelta + imp.bankDelta;
+      if (net > 0) totalIn += net;
+      if (net < 0) totalOut += Math.abs(net);
+    });
+
+    main.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Day Book — ${escHtml(comp.name)}</div>
+          <div class="toolbar no-print">
+            <button class="btn btn-sm" id="dbPrevDay">&lt;</button>
+            <input type="date" id="dbDate" value="${escHtml(ui.daybookDate)}" title="Clear date to view all dates">
+            <button class="btn btn-sm" id="dbNextDay">&gt;</button>
+            <button class="btn btn-sm" id="dbAllDates">All Dates</button>
+            <select id="dbType">
+              <option value="ALL" ${ui.daybookType === 'ALL' ? 'selected' : ''}>All Types</option>
+              ${['Receipt', 'Payment', 'Sales', 'Purchase', 'Contra', 'Journal'].map(t => `<option value="${t}" ${ui.daybookType === t ? 'selected' : ''}>${vTypeLabel(t)}</option>`).join('')}
+            </select>
+            <input type="text" id="dbSearch" placeholder="Search party / vch..." value="${escHtml(ui.daybookSearch)}">
+            <button class="btn btn-sm btn-primary" id="dbNewBtn">+ Voucher</button>
+            <button class="btn btn-sm" id="dbXlsxBtn">.xlsx</button>
+            <button class="btn btn-sm" id="dbPdfBtn">.pdf</button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--border);display:flex;gap:18px;flex-wrap:wrap;font-size:13px;">
+          <span>Entries: <strong>${filtered.length}</strong></span>
+          <span>Cash/Bank In: <strong class="text-green">${fmtINR(totalIn)}</strong></span>
+          <span>Cash/Bank Out: <strong class="text-red">${fmtINR(totalOut)}</strong></span>
+          <span>Bills Still Due: <strong class="${totalDueShown > 0 ? 'text-red' : 'text-green'}">${fmtINR(totalDueShown)}</strong></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Vch No.</th>
+                <th>Type</th>
+                <th>Particulars / Party</th>
+                <th>Mode</th>
+                <th>Narration</th>
+                <th class="num">Bill Days / Still Due</th>
+                <th class="num">Amount</th>
+                <th class="no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.length ? filtered.map(v => {
+                const bs = billStatusById[v.id];
+                let dueCell = '<span style="color:var(--text-muted);">—</span>';
+                if (bs) {
+                  const dTxt = bs.daysPending === 0 ? 'Today' : (bs.daysPending + (bs.daysPending === 1 ? ' day' : ' days'));
+                  if (bs.pending > 0) {
+                    dueCell = `<span class="${bs.daysPending > 30 ? 'text-red' : 'text-blue'}">${dTxt}</span> • <strong class="text-red">Due: ${fmtINR(bs.pending)}</strong>`;
+                  } else {
+                    dueCell = `<span class="text-green">${dTxt} • Settled</span>`;
+                  }
+                } else if (v.type === 'Sales' || v.type === 'Purchase') {
+                  dueCell = '<span class="text-green">Settled</span>';
+                }
+                return `
+                <tr>
+                  <td>${escHtml(v.date)}</td>
+                  <td><code>${escHtml(v.vno)}</code></td>
+                  <td><span class="${badgeClass(v.type)}">${escHtml(vTypeLabel(v.type))}</span></td>
+                  <td><strong>${escHtml(getPartyName(v.partyId))}</strong></td>
+                  <td>${escHtml(v.mode)}</td>
+                  <td>${v.againstBillNo ? `<span class="rokad-tag" style="margin-right:4px;">Agst: ${escHtml(v.againstBillNo)}</span>` : ''}${v.discount > 0 ? `<span class="rokad-tag" style="margin-right:4px;background:#fef3c7;color:#92400e;">Disc: ${fmtINR(v.discount)}</span>` : ''}${escHtml(v.narration)}</td>
+                  <td class="num" style="font-weight:500;">${dueCell}</td>
+                  <td class="num">${fmtINR(v.amount)}</td>
+                  <td class="no-print" style="white-space:nowrap;">
+                    <button class="btn btn-sm" data-edit-v="${v.id}">Edit</button>
+                    <button class="btn btn-sm btn-danger" data-del-v="${v.id}">Del</button>
+                  </td>
+                </tr>
+                `;
+              }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:20px;">No vouchers found for this filter.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    function shiftDay(delta) {
+      const base = new Date((ui.daybookDate || TODAY) + 'T00:00:00');
+      base.setDate(base.getDate() + delta);
+      ui.daybookDate = base.toISOString().slice(0, 10);
+      renderDayBook(main);
+    }
+
+    document.getElementById('dbPrevDay').addEventListener('click', () => shiftDay(-1));
+    document.getElementById('dbNextDay').addEventListener('click', () => shiftDay(1));
+    document.getElementById('dbAllDates').addEventListener('click', () => {
+      ui.daybookDate = '';
+      renderDayBook(main);
+    });
+    document.getElementById('dbDate').addEventListener('change', e => {
+      ui.daybookDate = e.target.value;
+      renderDayBook(main);
+    });
+    document.getElementById('dbType').addEventListener('change', e => {
+      ui.daybookType = e.target.value;
+      renderDayBook(main);
+    });
+    document.getElementById('dbSearch').addEventListener('input', e => {
+      ui.daybookSearch = e.target.value;
+      renderDayBook(main);
+    });
+    document.getElementById('dbNewBtn').addEventListener('click', () => setView('voucher'));
+    document.getElementById('dbXlsxBtn').addEventListener('click', () => {
+      exportXLSX('DayBook_' + comp.name.replace(/\W+/g, '_') + '.xlsx',
+        'Day Book - ' + comp.name,
+        ['Date', 'Voucher No', 'Type', 'Party / Account', 'Mode', 'Days Since Bill', 'Payment Still Due', 'Discount', 'Narration', 'Amount (INR)'],
+        filtered.map(v => {
+          const bs = billStatusById[v.id];
+          return [v.date, v.vno, vTypeLabel(v.type), getPartyName(v.partyId), v.mode, bs ? bs.daysPending : '', bs ? bs.pending : 0, Number(v.discount) || 0, v.narration, Number(v.amount) || 0];
+        })
+      );
+    });
+    document.getElementById('dbPdfBtn').addEventListener('click', () => {
+      exportPDF('DayBook_' + comp.name.replace(/\W+/g, '_') + '.pdf',
+        'Day Book - ' + comp.name,
+        'Date Filter: ' + (ui.daybookDate || 'All Dates') + ' | Entries: ' + filtered.length,
+        ['Date', 'Vch No', 'Type', 'Party / Account', 'Mode', 'Days / Due', 'Amount'],
+        filtered.map(v => {
+          const bs = billStatusById[v.id];
+          const dueStr = bs ? (bs.pending > 0 ? bs.daysPending + 'd | ' + fmtINR(bs.pending) : 'Settled') : '-';
+          return [v.date, v.vno, vTypeLabel(v.type), getPartyName(v.partyId), v.mode, dueStr, fmtINR(v.amount)];
+        })
+      );
+    });
+
+    main.querySelectorAll('[data-edit-v]').forEach(b => {
+      b.addEventListener('click', () => {
+        ui.editingVoucherId = b.dataset.editV;
+        setView('voucher');
+      });
+    });
+    main.querySelectorAll('[data-del-v]').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.delV;
+        askConfirm('Delete Voucher', 'Delete this voucher permanently from local storage?', () => {
+          db.vouchers = db.vouchers.filter(v => v.id !== id);
+          saveDB();
+          showToast('Voucher deleted.');
+          renderDayBook(main);
+        });
+      });
+    });
+  }
+
+  // --- 4. Cash & Bank Book (Running Balance) ---
+  function renderCashBook(main) {
+    const comp = getActiveCompany();
+    const vouchers = getCompanyVouchers(comp.id);
+
+    let opening = 0;
+    if (ui.cashbookAccount === 'Cash') opening = Number(comp.openingCash) || 0;
+    else if (ui.cashbookAccount === 'Bank') opening = Number(comp.openingBank) || 0;
+    else opening = (Number(comp.openingCash) || 0) + (Number(comp.openingBank) || 0);
+
+    const rows = [];
+    vouchers.forEach(v => {
+      const imp = getVoucherCashImpact(v);
+      let delta = 0;
+      if (ui.cashbookAccount === 'Cash') delta = imp.cashDelta;
+      else if (ui.cashbookAccount === 'Bank') delta = imp.bankDelta;
+      else delta = imp.cashDelta + imp.bankDelta;
+
+      if (delta === 0) return;
+      if (ui.cashbookFrom && v.date < ui.cashbookFrom) {
+        opening += delta;
+        return;
+      }
+      if (ui.cashbookTo && v.date > ui.cashbookTo) return;
+      rows.push({ v, delta });
+    });
+
+    let running = opening;
+    let periodIn = 0;
+    let periodOut = 0;
+    const computedRows = rows.map(r => {
+      if (r.delta > 0) periodIn += r.delta;
+      else periodOut += Math.abs(r.delta);
+      running += r.delta;
+      return { ...r, running };
+    });
+
+    main.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Cash &amp; Bank Book (Running Balance)</div>
+          <div class="toolbar no-print">
+            <select id="cbAccount">
+              <option value="ALL" ${ui.cashbookAccount === 'ALL' ? 'selected' : ''}>Cash + Bank Combined</option>
+              <option value="Cash" ${ui.cashbookAccount === 'Cash' ? 'selected' : ''}>Cash-in-Hand Only</option>
+              <option value="Bank" ${ui.cashbookAccount === 'Bank' ? 'selected' : ''}>Bank Only</option>
+            </select>
+            <input type="date" id="cbFrom" value="${escHtml(ui.cashbookFrom)}">
+            <span>to</span>
+            <input type="date" id="cbTo" value="${escHtml(ui.cashbookTo)}">
+            <button class="btn btn-sm" id="cbXlsxBtn">.xlsx</button>
+            <button class="btn btn-sm" id="cbPdfBtn">.pdf</button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--border);display:flex;gap:18px;flex-wrap:wrap;font-size:13px;">
+          <span>Opening: <strong>${fmtINR(opening)}</strong></span>
+          <span>Total Inflow (Dr): <strong class="text-green">${fmtINR(periodIn)}</strong></span>
+          <span>Total Outflow (Cr): <strong class="text-red">${fmtINR(periodOut)}</strong></span>
+          <span>Closing Balance: <strong class="text-teal">${fmtINR(running)}</strong></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Vch No.</th>
+                <th>Type</th>
+                <th>Particulars</th>
+                <th>Mode</th>
+                <th class="num">Inflow (Dr)</th>
+                <th class="num">Outflow (Cr)</th>
+                <th class="num">Running Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:#fefce8;">
+                <td>${escHtml(ui.cashbookFrom || 'Start')}</td>
+                <td>—</td>
+                <td>—</td>
+                <td><strong>Opening Balance</strong></td>
+                <td>${escHtml(ui.cashbookAccount)}</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">${fmtINR(opening)}</td>
+              </tr>
+              ${computedRows.map(({ v, delta, running: rbal }) => `
+                <tr>
+                  <td>${escHtml(v.date)}</td>
+                  <td><code>${escHtml(v.vno)}</code></td>
+                  <td><span class="${badgeClass(v.type)}">${escHtml(vTypeLabel(v.type))}</span></td>
+                  <td>${escHtml(getPartyName(v.partyId))}${v.narration ? ' <span style="color:var(--text-muted);font-size:12px;">— ' + escHtml(v.narration) + '</span>' : ''}</td>
+                  <td>${escHtml(v.mode)}</td>
+                  <td class="num text-green">${delta > 0 ? fmtINR(delta) : '—'}</td>
+                  <td class="num text-red">${delta < 0 ? fmtINR(Math.abs(delta)) : '—'}</td>
+                  <td class="num">${fmtINR(rbal)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('cbAccount').addEventListener('change', e => {
+      ui.cashbookAccount = e.target.value;
+      renderCashBook(main);
+    });
+    document.getElementById('cbFrom').addEventListener('change', e => {
+      ui.cashbookFrom = e.target.value;
+      renderCashBook(main);
+    });
+    document.getElementById('cbTo').addEventListener('change', e => {
+      ui.cashbookTo = e.target.value;
+      renderCashBook(main);
+    });
+    document.getElementById('cbXlsxBtn').addEventListener('click', () => {
+      const rows = [[ui.cashbookFrom || 'Start', '-', 'Opening', 'Opening Balance', ui.cashbookAccount, 0, 0, opening]];
+      computedRows.forEach(({ v, delta, running: rbal }) => rows.push([
+        v.date, v.vno, v.type, getPartyName(v.partyId), v.mode,
+        delta > 0 ? delta : 0, delta < 0 ? Math.abs(delta) : 0, rbal
+      ]));
+      exportXLSX('CashBook_' + ui.cashbookAccount + '_' + comp.name.replace(/\W+/g, '_') + '.xlsx',
+        'Cash & Bank Book - ' + comp.name,
+        ['Date', 'Voucher No', 'Type', 'Particulars', 'Mode', 'Inflow (Dr)', 'Outflow (Cr)', 'Running Balance'],
+        rows
+      );
+    });
+    document.getElementById('cbPdfBtn').addEventListener('click', () => {
+      const rows = [[ui.cashbookFrom || 'Start', '-', 'Open', 'Opening Balance', ui.cashbookAccount, '-', '-', fmtINR(opening)]];
+      computedRows.forEach(({ v, delta, running: rbal }) => rows.push([
+        v.date, v.vno, v.type, getPartyName(v.partyId), v.mode,
+        delta > 0 ? fmtINR(delta) : '-', delta < 0 ? fmtINR(Math.abs(delta)) : '-', fmtINR(rbal)
+      ]));
+      exportPDF('CashBook_' + ui.cashbookAccount + '_' + comp.name.replace(/\W+/g, '_') + '.pdf',
+        'Cash & Bank Book (' + ui.cashbookAccount + ') - ' + comp.name,
+        'Period: ' + (ui.cashbookFrom || 'Start') + ' to ' + (ui.cashbookTo || TODAY),
+        ['Date', 'Vch No', 'Type', 'Particulars', 'Mode', 'Inflow', 'Outflow', 'Balance'],
+        rows
+      );
+    });
+  }
+
+  // --- 5. Cash Flow Statement View ---
+  function renderCashFlow(main) {
+    const comp = getActiveCompany();
+    const vouchers = getCompanyVouchers(comp.id);
+
+    let openingCashBank = (Number(comp.openingCash) || 0) + (Number(comp.openingBank) || 0);
+    let cashSales = 0, partyReceipts = 0, otherIn = 0;
+    let cashPurchases = 0, partyPayments = 0, generalExpenses = 0;
+
+    vouchers.forEach(v => {
+      const imp = getVoucherCashImpact(v);
+      const net = imp.cashDelta + imp.bankDelta;
+      if (ui.cashflowFrom && v.date < ui.cashflowFrom) {
+        openingCashBank += net;
+        return;
+      }
+      if (ui.cashflowTo && v.date > ui.cashflowTo) return;
+      if (v.type === 'Contra') return;
+
+      if (net > 0) {
+        if (v.type === 'Sales') cashSales += net;
+        else if (v.type === 'Receipt' && v.partyId) partyReceipts += net;
+        else otherIn += net;
+      } else if (net < 0) {
+        const out = Math.abs(net);
+        if (v.type === 'Purchase') cashPurchases += out;
+        else if (v.type === 'Payment' && v.partyId) partyPayments += out;
+        else generalExpenses += out;
+      }
+    });
+
+    const totalInflow = cashSales + partyReceipts + otherIn;
+    const totalOutflow = cashPurchases + partyPayments + generalExpenses;
+    const netCashFlow = totalInflow - totalOutflow;
+    const closingCashBank = openingCashBank + netCashFlow;
+
+    main.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Cash Flow Statement — ${escHtml(comp.name)}</div>
+          <div class="toolbar no-print">
+            <input type="date" id="cfFrom" value="${escHtml(ui.cashflowFrom)}">
+            <span>to</span>
+            <input type="date" id="cfTo" value="${escHtml(ui.cashflowTo)}">
+            <button class="btn btn-sm" id="cfXlsxBtn">.xlsx</button>
+            <button class="btn btn-sm" id="cfPdfBtn">.pdf</button>
+            <button class="btn btn-sm" id="cfPrintBtn">Print</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Opening Cash &amp; Bank</div>
+              <div class="kpi-value">${fmtINR(openingCashBank)}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Inflow</div>
+              <div class="kpi-value text-green">${fmtINR(totalInflow)}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Outflow</div>
+              <div class="kpi-value text-red">${fmtINR(totalOutflow)}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Closing Cash &amp; Bank</div>
+              <div class="kpi-value text-teal">${fmtINR(closingCashBank)}</div>
+            </div>
+          </div>
+
+          <div class="cf-split">
+            <div class="panel" style="margin-bottom:0;">
+              <div class="panel-header"><div class="panel-title text-green">Cash Inflow (Sources)</div></div>
+              <div class="panel-body">
+                <div class="cf-row"><span>Cash / Bank Sales</span><strong class="text-green">${fmtINR(cashSales)}</strong></div>
+                <div class="cf-row"><span>Receipts from Debtors / Parties</span><strong class="text-green">${fmtINR(partyReceipts)}</strong></div>
+                <div class="cf-row"><span>Other Cash Receipts</span><strong class="text-green">${fmtINR(otherIn)}</strong></div>
+                <div class="cf-row total"><span>Total Inflow</span><span class="text-green">${fmtINR(totalInflow)}</span></div>
+              </div>
+            </div>
+            <div class="panel" style="margin-bottom:0;">
+              <div class="panel-header"><div class="panel-title text-red">Cash Outflow (Applications)</div></div>
+              <div class="panel-body">
+                <div class="cf-row"><span>Cash / Bank Purchases</span><strong class="text-red">${fmtINR(cashPurchases)}</strong></div>
+                <div class="cf-row"><span>Payments to Creditors / Parties</span><strong class="text-red">${fmtINR(partyPayments)}</strong></div>
+                <div class="cf-row"><span>Direct &amp; Operating Expenses</span><strong class="text-red">${fmtINR(generalExpenses)}</strong></div>
+                <div class="cf-row total"><span>Total Outflow</span><span class="text-red">${fmtINR(totalOutflow)}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;padding:12px 14px;background:var(--tally-teal-light);border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div><strong>Net Cash Flow for Period:</strong> <span class="${netCashFlow >= 0 ? 'text-green' : 'text-red'}" style="font-weight:800;">${netCashFlow >= 0 ? '+' : ''}${fmtINR(netCashFlow)}</span></div>
+            <div><strong>Closing Balance (Cash + Bank):</strong> <span class="text-teal" style="font-weight:800;">${fmtINR(closingCashBank)}</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('cfFrom').addEventListener('change', e => { ui.cashflowFrom = e.target.value; renderCashFlow(main); });
+    document.getElementById('cfTo').addEventListener('change', e => { ui.cashflowTo = e.target.value; renderCashFlow(main); });
+    document.getElementById('cfPrintBtn').addEventListener('click', () => window.print());
+    document.getElementById('cfXlsxBtn').addEventListener('click', () => {
+      exportXLSX('CashFlow_' + comp.name.replace(/\W+/g, '_') + '.xlsx',
+        'Cash Flow Statement - ' + comp.name,
+        ['Category', 'Particulars', 'Amount (INR)'],
+        [
+          ['Opening', 'Opening Cash & Bank', openingCashBank],
+          ['Inflow', 'Cash / Bank Sales', cashSales],
+          ['Inflow', 'Receipts from Debtors / Parties', partyReceipts],
+          ['Inflow', 'Other Cash Receipts', otherIn],
+          ['Inflow Total', 'Total Inflow', totalInflow],
+          ['Outflow', 'Cash / Bank Purchases', cashPurchases],
+          ['Outflow', 'Payments to Creditors / Parties', partyPayments],
+          ['Outflow', 'Direct & Operating Expenses', generalExpenses],
+          ['Outflow Total', 'Total Outflow', totalOutflow],
+          ['Summary', 'Net Cash Flow', netCashFlow],
+          ['Closing', 'Closing Cash & Bank', closingCashBank]
+        ]
+      );
+    });
+    document.getElementById('cfPdfBtn').addEventListener('click', () => {
+      exportPDF('CashFlow_' + comp.name.replace(/\W+/g, '_') + '.pdf',
+        'Cash Flow Statement - ' + comp.name,
+        'Period: ' + (ui.cashflowFrom || 'Start') + ' to ' + (ui.cashflowTo || TODAY),
+        ['Category', 'Particulars', 'Amount'],
+        [
+          ['Opening', 'Opening Cash & Bank', fmtINR(openingCashBank)],
+          ['Inflow', 'Cash / Bank Sales', fmtINR(cashSales)],
+          ['Inflow', 'Receipts from Parties', fmtINR(partyReceipts)],
+          ['Inflow', 'Other Cash Receipts', fmtINR(otherIn)],
+          ['Total Inflow', 'Total Inflow', fmtINR(totalInflow)],
+          ['Outflow', 'Cash / Bank Purchases', fmtINR(cashPurchases)],
+          ['Outflow', 'Payments to Parties', fmtINR(partyPayments)],
+          ['Outflow', 'Operating Expenses', fmtINR(generalExpenses)],
+          ['Total Outflow', 'Total Outflow', fmtINR(totalOutflow)],
+          ['Net Flow', 'Net Cash Flow', fmtINR(netCashFlow)],
+          ['Closing', 'Closing Cash & Bank', fmtINR(closingCashBank)]
+        ]
+      );
+    });
+  }
+
+  // --- 5B. Daily Rokad / Khata Two-Column Report ---
+  function renderRokadSheet(main) {
+    const comp = getActiveCompany();
+    const targetCompanies = ui.rokadScope === 'ALL' ? db.companies : [comp];
+    const targetIds = new Set(targetCompanies.map(c => c.id));
+    const dateStr = ui.rokadDate || TODAY;
+
+    function shortCompTag(cid) {
+      const c = db.companies.find(x => x.id === cid);
+      if (!c) return '';
+      const words = c.name.trim().split(/\s+/);
+      if (words.length >= 2) {
+        return words.map(w => w[0].toUpperCase()).join('').slice(0, 5);
+      }
+      return c.name.slice(0, 6).toUpperCase();
+    }
+
+    // Opening Cash-in-Hand prior to dateStr
+    let openingCash = 0;
+    targetCompanies.forEach(c => {
+      openingCash += Number(c.openingCash) || 0;
+    });
+
+    const dayVouchers = [];
+    db.vouchers
+      .filter(v => targetIds.has(v.companyId))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+      .forEach(v => {
+        const imp = getVoucherCashImpact(v);
+        if (v.date < dateStr) {
+          openingCash += imp.cashDelta;
+        } else if (v.date === dateStr) {
+          dayVouchers.push(v);
+        }
+      });
+
+    // Left Column (Jama / Inflows): Cash & Bank Receipts, Cash/Bank Sales, Bank->Cash Contra
+    const jamaEntries = [];
+    let totalJama = openingCash;
+
+    // Right Column (Naam / Outflows):
+    // 1) Party Payments & Expenses (grouped general expenses + individual party payments)
+    // 2) Bank/Non-Cash Deposit Groups (e.g. HDFC - TPPL, ICICI - TPPL) showing receipts deposited into bank so Cash reconciles!
+    const partyPayments = [];
+    const generalExpenses = [];
+    const bankDepositGroups = {}; // key: companyId + '||' + mode
+
+    dayVouchers.forEach(v => {
+      const amt = Number(v.amount) || 0;
+      const imp = getVoucherCashImpact(v);
+      const tag = shortCompTag(v.companyId);
+
+      // Inflows (Receipts, Cash/Bank Sales, Bank->Cash withdrawal)
+      if (v.type === 'Receipt' || (v.type === 'Sales' && v.mode !== 'Credit') || (v.type === 'Contra' && v.mode === 'Bank->Cash')) {
+        const label = v.type === 'Contra'
+          ? 'Bank Withdrawal (Contra)'
+          : (v.partyId ? getPartyName(v.partyId) : (v.narration || 'Counter Cash Sale'));
+        jamaEntries.push({
+          amount: amt,
+          title: label,
+          sub: v.partyId && v.narration ? v.narration : '',
+          tag: tag + ' • ' + v.mode
+        });
+        totalJama += amt;
+
+        // If inflow went into a Bank-group mode (not Cash), record it on the Right side under Bank Deposits
+        // so the Rokad balances to actual Cash-in-Hand (just like HDFC-TPPL / ICICI-TPPL on the handwritten sheet)
+        if (v.type === 'Receipt' && Array.isArray(v.paymentSplits) && v.paymentSplits.length > 0) {
+          v.paymentSplits.forEach(sp => {
+            const sAmt = Number(sp.amount) || 0;
+            if (sAmt > 0 && getPaymentModeGroup(v.companyId, sp.mode) === 'Bank') {
+              const key = v.companyId + '||' + sp.mode;
+              if (!bankDepositGroups[key]) {
+                bankDepositGroups[key] = { title: sp.mode + ' — ' + tag, total: 0, items: [], tag };
+              }
+              bankDepositGroups[key].total += sAmt;
+              bankDepositGroups[key].items.push({ label, amount: sAmt });
+            }
+          });
+        } else if (imp.bankDelta > 0) {
+          const key = v.companyId + '||' + v.mode;
+          if (!bankDepositGroups[key]) {
+            bankDepositGroups[key] = { title: v.mode + ' — ' + tag, total: 0, items: [], tag };
+          }
+          bankDepositGroups[key].total += amt;
+          bankDepositGroups[key].items.push({ label, amount: amt });
+        }
+      }
+
+      // Outflows (Payments, Cash/Bank Purchases, Cash->Bank deposit)
+      if (v.type === 'Payment' || (v.type === 'Purchase' && v.mode !== 'Credit') || (v.type === 'Contra' && v.mode === 'Cash->Bank')) {
+        if (v.type === 'Contra') {
+          partyPayments.push({
+            amount: amt,
+            title: 'Cash Deposited to Bank',
+            sub: v.narration || '',
+            tag: tag + ' • Contra'
+          });
+        } else if (v.partyId) {
+          partyPayments.push({
+            amount: amt,
+            title: getPartyName(v.partyId),
+            sub: v.narration || '',
+            tag: tag + ' • ' + v.mode
+          });
+        } else {
+          generalExpenses.push({
+            amount: amt,
+            title: v.narration || 'General Expense',
+            tag: tag + ' • ' + v.mode
+          });
+        }
+      }
+    });
+
+    const genExpTotal = generalExpenses.reduce((s, x) => s + x.amount, 0);
+    const partyPayTotal = partyPayments.reduce((s, x) => s + x.amount, 0);
+    const bankDepList = Object.values(bankDepositGroups);
+    const bankDepTotal = bankDepList.reduce((s, g) => s + g.total, 0);
+
+    // Note: Bank payments reduce bank, not cash-in-hand, unless paid from cash.
+    // For the two-column Rokad cash reconciliation:
+    let cashOutTotal = 0;
+    dayVouchers.forEach(v => {
+      const imp = getVoucherCashImpact(v);
+      if (imp.cashDelta < 0) cashOutTotal += Math.abs(imp.cashDelta);
+    });
+    const totalNaamDisplay = genExpTotal + partyPayTotal + bankDepTotal;
+    const closingCash = totalJama - totalNaamDisplay;
+
+    main.innerHTML = `
+      <div class="panel no-print" style="margin-bottom:12px;">
+        <div class="panel-header">
+          <div class="panel-title">Daily Rokad / Khata Report (T-Format)</div>
+          <div class="toolbar">
+            <button class="btn btn-sm" id="rkPrevDay">&lt;</button>
+            <input type="date" id="rkDate" value="${escHtml(dateStr)}">
+            <button class="btn btn-sm" id="rkNextDay">&gt;</button>
+            <select id="rkScope">
+              <option value="ALL" ${ui.rokadScope === 'ALL' ? 'selected' : ''}>All Companies Combined</option>
+              <option value="ACTIVE" ${ui.rokadScope === 'ACTIVE' ? 'selected' : ''}>${escHtml(comp.name)} Only</option>
+            </select>
+            <button class="btn btn-sm btn-primary" id="rkPrintBtn">Print / Save PDF</button>
+            <button class="btn btn-sm" id="rkXlsxBtn">.xlsx</button>
+            <button class="btn btn-sm" id="rkPdfBtn">.pdf</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rokad-sheet">
+        <div class="rokad-top">
+          <div>
+            <strong style="font-size:15px;color:var(--tally-teal);">DAILY ROKAD / CASH FLOW REPORT</strong>
+            <div style="font-size:12px;color:var(--text-muted);">Scope: ${ui.rokadScope === 'ALL' ? 'All Companies (' + targetCompanies.map(c => shortCompTag(c.id)).join(', ') + ')' : escHtml(comp.name)} • Date: <strong>${escHtml(dateStr)}</strong></div>
+          </div>
+          <div style="text-align:right;font-size:12.5px;">
+            <div>Total Jama: <strong>${fmtINR(totalJama)}</strong> &minus; Total Naam: <strong>${fmtINR(totalNaamDisplay)}</strong></div>
+            <div class="text-teal" style="font-size:14px;font-weight:800;">Closing Cash Balance: ${fmtINR(closingCash)}</div>
+          </div>
+        </div>
+
+        <div class="rokad-cols">
+          <!-- LEFT: JAMA (INFLOWS) -->
+          <div class="rokad-col">
+            <div class="rokad-col-head text-green">
+              <span>Jama (Receipts &amp; Opening)</span>
+              <span>Amount (₹)</span>
+            </div>
+
+            <div class="rokad-entry" style="background:#fefce8;">
+              <div class="rokad-amt">${fmtINR(openingCash)}</div>
+              <div><strong>Opening Cash Balance (B/F)</strong></div>
+              <span class="rokad-tag">OPENING</span>
+            </div>
+
+            ${jamaEntries.length ? jamaEntries.map(e => `
+              <div class="rokad-entry">
+                <div class="rokad-amt text-green">${fmtINR(e.amount)}</div>
+                <div>
+                  <strong>${escHtml(e.title)}</strong>
+                  ${e.sub ? `<div style="font-size:11.5px;color:var(--text-muted);">${escHtml(e.sub)}</div>` : ''}
+                </div>
+                <span class="rokad-tag">${escHtml(e.tag)}</span>
+              </div>
+            `).join('') : '<div style="padding:14px;color:var(--text-muted);font-size:12.5px;">No receipts recorded on this date.</div>'}
+
+            <div class="rokad-col-total text-green">
+              <span>Total Jama (Inflow + Opening)</span>
+              <span>${fmtINR(totalJama)}</span>
+            </div>
+          </div>
+
+          <!-- RIGHT: NAAM (PAYMENTS, EXPENSES & BANK DEPOSITS) -->
+          <div class="rokad-col">
+            <div class="rokad-col-head text-red">
+              <span>Naam (Payments, Expenses &amp; Bank)</span>
+              <span>Amount (₹)</span>
+            </div>
+
+            ${generalExpenses.length ? `
+              <div class="rokad-entry">
+                <div class="rokad-amt text-red">${fmtINR(genExpTotal)}</div>
+                <div>
+                  <strong>Expenses / Petty Cash</strong>
+                  <div class="rokad-sublist">
+                    ${generalExpenses.map(g => `<div class="rokad-subitem"><span>${escHtml(g.title)} (${escHtml(g.tag)})</span><span>${fmtINR(g.amount)}</span></div>`).join('')}
+                  </div>
+                </div>
+                <span class="rokad-tag">EXPENSES</span>
+              </div>
+            ` : ''}
+
+            ${partyPayments.map(p => `
+              <div class="rokad-entry">
+                <div class="rokad-amt text-red">${fmtINR(p.amount)}</div>
+                <div>
+                  <strong>${escHtml(p.title)}</strong>
+                  ${p.sub ? `<div style="font-size:11.5px;color:var(--text-muted);">${escHtml(p.sub)}</div>` : ''}
+                </div>
+                <span class="rokad-tag">${escHtml(p.tag)}</span>
+              </div>
+            `).join('')}
+
+            ${bankDepList.map(g => `
+              <div class="rokad-entry">
+                <div class="rokad-amt text-blue">${fmtINR(g.total)}</div>
+                <div>
+                  <strong>${escHtml(g.title)} (Bank Deposits)</strong>
+                  <div class="rokad-sublist">
+                    ${g.items.map(it => `<div class="rokad-subitem"><span>${escHtml(it.label)}</span><span>${fmtINR(it.amount)}</span></div>`).join('')}
+                  </div>
+                </div>
+                <span class="rokad-tag">${escHtml(g.tag)}</span>
+              </div>
+            `).join('')}
+
+            ${(!generalExpenses.length && !partyPayments.length && !bankDepList.length) ? '<div style="padding:14px;color:var(--text-muted);font-size:12.5px;">No payments or bank deposits on this date.</div>' : ''}
+
+            <div class="rokad-entry" style="background:#f0fdf4;">
+              <div class="rokad-amt text-teal">${fmtINR(closingCash)}</div>
+              <div><strong>Closing Cash Balance (C/F)</strong></div>
+              <span class="rokad-tag">CLOSING</span>
+            </div>
+
+            <div class="rokad-col-total text-red">
+              <span>Total Naam + Closing Balance</span>
+              <span>${fmtINR(totalNaamDisplay + closingCash)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    function shiftRkDay(delta) {
+      const base = new Date(dateStr + 'T00:00:00');
+      base.setDate(base.getDate() + delta);
+      ui.rokadDate = base.toISOString().slice(0, 10);
+      renderRokadSheet(main);
+    }
+
+    document.getElementById('rkPrevDay').addEventListener('click', () => shiftRkDay(-1));
+    document.getElementById('rkNextDay').addEventListener('click', () => shiftRkDay(1));
+    document.getElementById('rkDate').addEventListener('change', e => { ui.rokadDate = e.target.value; renderRokadSheet(main); });
+    document.getElementById('rkScope').addEventListener('change', e => { ui.rokadScope = e.target.value; renderRokadSheet(main); });
+    document.getElementById('rkPrintBtn').addEventListener('click', () => window.print());
+    function buildRokadExportRows(formatNums) {
+      const rows = [['JAMA (IN)', 'Opening Cash Balance (B/F)', 'OPENING', formatNums ? fmtINR(openingCash) : openingCash]];
+      jamaEntries.forEach(e => rows.push(['JAMA (IN)', e.title, e.tag, formatNums ? fmtINR(e.amount) : e.amount]));
+      generalExpenses.forEach(g => rows.push(['NAAM (OUT)', g.title, g.tag, formatNums ? fmtINR(g.amount) : g.amount]));
+      partyPayments.forEach(p => rows.push(['NAAM (OUT)', p.title, p.tag, formatNums ? fmtINR(p.amount) : p.amount]));
+      bankDepList.forEach(g => rows.push(['BANK DEPOSIT', g.title, g.tag, formatNums ? fmtINR(g.total) : g.total]));
+      rows.push(['CLOSING', 'Closing Cash Balance (C/F)', 'CLOSING', formatNums ? fmtINR(closingCash) : closingCash]);
+      return rows;
+    }
+    document.getElementById('rkXlsxBtn').addEventListener('click', () => {
+      exportXLSX('Rokad_Sheet_' + dateStr + '.xlsx',
+        'Daily Rokad Sheet - ' + dateStr,
+        ['Side', 'Particulars', 'Company / Mode', 'Amount (INR)'],
+        buildRokadExportRows(false)
+      );
+    });
+    document.getElementById('rkPdfBtn').addEventListener('click', () => {
+      exportPDF('Rokad_Sheet_' + dateStr + '.pdf',
+        'Daily Rokad / Cash Flow Sheet',
+        'Date: ' + dateStr + ' | Total Jama: ' + fmtINR(totalJama) + ' | Closing Cash: ' + fmtINR(closingCash),
+        ['Side', 'Particulars', 'Company / Mode', 'Amount'],
+        buildRokadExportRows(true)
+      );
+    });
+  }
+
+  // --- 6. Party Ledgers View ---
+  function renderParties(main) {
+    const comp = getActiveCompany();
+    const isAllComp = ui.partyScope === 'ALL';
+    const baseParties = isAllComp ? db.parties : getCompanyParties(comp.id);
+    const parties = baseParties.filter(p => {
+      if (!ui.partySearch) return true;
+      const cObj = db.companies.find(x => x.id === p.companyId);
+      const hay = (p.name + ' ' + (cObj ? cObj.name : '')).toLowerCase();
+      return hay.includes(ui.partySearch.toLowerCase());
+    });
+
+    if (!ui.selectedPartyId && parties.length > 0) {
+      ui.selectedPartyId = parties[0].id;
+    }
+    const activeParty = parties.find(p => p.id === ui.selectedPartyId) || null;
+    const activePartyComp = activeParty ? (db.companies.find(x => x.id === activeParty.companyId) || comp) : comp;
+
+    let combinedRec = 0, combinedPay = 0;
+    parties.forEach(p => {
+      const b = computePartyBalance(p);
+      if (b > 0) combinedRec += b;
+      else if (b < 0) combinedPay += Math.abs(b);
+    });
+
+    let ledgerRows = [];
+    let partyClosing = 0;
+    if (activeParty) {
+      let run = Number(activeParty.openingBalance) || 0;
+      const pv = getCompanyVouchers(activeParty.companyId).filter(v => v.partyId === activeParty.id);
+      ledgerRows = pv.map(v => {
+        const delta = getVoucherPartyDelta(v);
+        run += delta;
+        return { v, delta, running: run };
+      });
+      partyClosing = run;
+    }
+
+    main.innerHTML = `
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Party Ledgers (${parties.length})</div>
+            <div class="toolbar no-print">
+              <button class="btn btn-sm ${isAllComp ? 'btn-gold' : ''}" id="partyAllCompBtn" title="One-click toggle to view parties from all companies">${isAllComp ? 'All Companies: ON' : 'All Companies'}</button>
+              <input type="text" id="partySearchInput" placeholder="Filter parties..." value="${escHtml(ui.partySearch)}">
+              <button class="btn btn-sm btn-primary" id="addPartyBtn">+ Add Party</button>
+            </div>
+          </div>
+          <div class="panel-body" style="padding:8px 14px;background:#f8fafc;border-bottom:1px solid var(--border);display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;">
+            <span>Scope: <strong>${isAllComp ? 'All Companies (' + db.companies.length + ')' : escHtml(comp.name)}</strong></span>
+            <span>Receivable: <strong class="text-green">${fmtINR(combinedRec)}</strong></span>
+            <span>Payable: <strong class="text-red">${fmtINR(combinedPay)}</strong></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Party Name</th>
+                  <th>Group</th>
+                  <th class="num">Closing Bal</th>
+                  <th class="no-print" style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${parties.length ? parties.map(p => {
+                  const b = computePartyBalance(p);
+                  const selected = activeParty && activeParty.id === p.id;
+                  const pComp = db.companies.find(x => x.id === p.companyId);
+                  return `
+                    <tr data-select-party="${p.id}" style="cursor:pointer;${selected ? 'background:var(--tally-teal-light);' : ''}">
+                      <td>
+                        <strong>${escHtml(p.name)}</strong>
+                        ${isAllComp && pComp ? `<span class="rokad-tag" style="margin-left:4px;">${escHtml(pComp.name)}</span>` : ''}
+                        <br><span style="font-size:11px;color:var(--text-muted);">${escHtml(p.phone || '')}</span>
+                      </td>
+                      <td>${escHtml(p.type)}</td>
+                      <td class="num ${b >= 0 ? 'text-green' : 'text-red'}">${fmtINR(Math.abs(b))} ${b >= 0 ? 'Dr' : 'Cr'}</td>
+                      <td class="no-print" style="white-space:nowrap;text-align:right;">
+                        <button class="btn btn-sm" data-edit-party="${p.id}">Edit</button>
+                        <button class="btn btn-sm btn-danger" data-del-party="${p.id}">Del</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px;">No parties found.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          ${activeParty ? `
+            <div class="panel-header">
+              <div class="panel-title">${escHtml(activeParty.name)} ${isAllComp ? `<span class="rokad-tag">${escHtml(activePartyComp.name)}</span>` : ''}</div>
+              <div class="toolbar no-print">
+                <button class="btn btn-sm btn-primary" id="partyQuickReceipt">${partyClosing >= 0 ? 'Money Received' : 'Record Payment'}</button>
+                <button class="btn btn-sm" id="partyEditBtn">Edit</button>
+                <button class="btn btn-sm" id="partyXlsxBtn">.xlsx</button>
+                <button class="btn btn-sm" id="partyPdfBtn">.pdf</button>
+                <button class="btn btn-sm btn-danger" id="partyDelBtn">Delete</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <span>Opening: <strong>${fmtINR(Math.abs(activeParty.openingBalance))} ${activeParty.openingBalance >= 0 ? 'Dr' : 'Cr'}</strong></span>
+              <span>Net Closing: <strong class="${partyClosing >= 0 ? 'text-green' : 'text-red'}">${fmtINR(Math.abs(partyClosing))} ${partyClosing >= 0 ? 'Dr (Receivable)' : 'Cr (Payable)'}</strong></span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Vch</th>
+                    <th>Type</th>
+                    <th class="num">Debit (Dr)</th>
+                    <th class="num">Credit (Cr)</th>
+                    <th class="num">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ledgerRows.length ? ledgerRows.map(({ v, delta, running }) => `
+                    <tr>
+                      <td>${escHtml(v.date)}</td>
+                      <td><code>${escHtml(v.vno)}</code></td>
+                      <td><span class="${badgeClass(v.type)}">${escHtml(vTypeLabel(v.type))}</span></td>
+                      <td class="num">${delta > 0 ? fmtINR(delta) : '—'}</td>
+                      <td class="num">${delta < 0 ? fmtINR(Math.abs(delta)) : '—'}</td>
+                      <td class="num">${fmtINR(Math.abs(running))} ${running >= 0 ? 'Dr' : 'Cr'}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:18px;">No transactions recorded for this party yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+            ${(() => {
+              const pBills = getPartyPendingBills(activeParty.companyId, activeParty.id, null).filter(b => b.pending > 0);
+              if (!pBills.length) return '';
+              return `
+                <div style="border-top:1.5px solid var(--border);padding:10px 14px;background:#fffbeb;">
+                  <div style="font-size:12px;font-weight:700;color:#92400e;margin-bottom:6px;">Pending Bills (Bill-by-Bill Outstanding)</div>
+                  <div class="table-wrap" style="background:#fff;border:1px solid #fde68a;border-radius:6px;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Bill No.</th>
+                          <th>Date</th>
+                          <th class="num">Days Pending</th>
+                          <th class="num">Bill Amt</th>
+                          <th class="num">Pending</th>
+                          <th class="no-print" style="text-align:right;">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${pBills.map(b => {
+                          const dayTxt = b.daysPending === 0 ? 'Today' : (b.daysPending + (b.daysPending === 1 ? ' day' : ' days'));
+                          const dayColor = b.daysPending > 30 ? 'text-red' : (b.daysPending > 15 ? 'text-blue' : '');
+                          return `
+                            <tr>
+                              <td><code>${escHtml(b.vno)}</code> <span style="font-size:11px;color:var(--text-muted);">(${escHtml(b.type)})</span></td>
+                              <td>${escHtml(b.date)}</td>
+                              <td class="num ${dayColor}">${dayTxt}</td>
+                              <td class="num">${fmtINR(b.amount)}</td>
+                              <td class="num text-red">${fmtINR(b.pending)}</td>
+                              <td class="no-print" style="text-align:right;">
+                                <button type="button" class="btn btn-sm btn-primary" data-settle-bill="${b.id}" data-settle-type="${b.type === 'Sales' ? 'Receipt' : 'Payment'}" data-settle-amt="${b.pending}">
+                                  ${b.type === 'Sales' ? 'Receive' : 'Pay'}
+                                </button>
+                              </td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `;
+            })()}
+          ` : '<div class="panel-body">Select or add a party to view their ledger statement.</div>'}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('partyAllCompBtn').addEventListener('click', () => {
+      ui.partyScope = ui.partyScope === 'ALL' ? 'ACTIVE' : 'ALL';
+      renderParties(main);
+    });
+    document.getElementById('partySearchInput').addEventListener('input', e => {
+      ui.partySearch = e.target.value;
+      renderParties(main);
+    });
+    document.getElementById('addPartyBtn').addEventListener('click', () => openPartyModal(null, () => renderParties(main)));
+    main.querySelectorAll('[data-select-party]').forEach(row => {
+      row.addEventListener('click', () => {
+        ui.selectedPartyId = row.dataset.selectParty;
+        renderParties(main);
+      });
+    });
+    main.querySelectorAll('[data-edit-party]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const p = db.parties.find(x => x.id === btn.dataset.editParty);
+        if (p) openPartyModal(p, () => renderParties(main));
+      });
+    });
+    main.querySelectorAll('[data-del-party]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const p = db.parties.find(x => x.id === btn.dataset.delParty);
+        if (!p) return;
+        askConfirm('Delete Party', 'Delete ' + p.name + '? Existing vouchers will remain in Day Book.', () => {
+          db.parties = db.parties.filter(x => x.id !== p.id);
+          if (ui.selectedPartyId === p.id) ui.selectedPartyId = null;
+          saveDB();
+          showToast('Party deleted.');
+          renderParties(main);
+        });
+      });
+    });
+
+    if (activeParty) {
+      document.getElementById('partyEditBtn').addEventListener('click', () => {
+        openPartyModal(activeParty, () => renderParties(main));
+      });
+      document.getElementById('partyQuickReceipt').addEventListener('click', () => {
+        db.activeCompanyId = activeParty.companyId;
+        saveDB();
+        ui.voucherType = partyClosing >= 0 ? 'Receipt' : 'Payment';
+        ui.editingVoucherId = null;
+        setView('voucher');
+        setTimeout(() => {
+          const sel = document.getElementById('vfParty');
+          if (sel) sel.value = activeParty.id;
+        }, 10);
+      });
+      document.getElementById('partyXlsxBtn').addEventListener('click', () => {
+        exportXLSX('Ledger_' + activeParty.name.replace(/\W+/g, '_') + '.xlsx',
+          'Party Ledger - ' + activeParty.name,
+          ['Date', 'Voucher No', 'Type', 'Mode', 'Narration', 'Debit (Dr)', 'Credit (Cr)', 'Balance'],
+          ledgerRows.map(({ v, delta, running }) => [
+            v.date, v.vno, v.type, v.mode, v.narration,
+            delta > 0 ? delta : 0, delta < 0 ? Math.abs(delta) : 0, running
+          ])
+        );
+      });
+      document.getElementById('partyPdfBtn').addEventListener('click', () => {
+        exportPDF('Ledger_' + activeParty.name.replace(/\W+/g, '_') + '.pdf',
+          'Party Ledger - ' + activeParty.name,
+          'Company: ' + activePartyComp.name + ' | Closing: ' + fmtINR(Math.abs(partyClosing)) + (partyClosing >= 0 ? ' Dr' : ' Cr'),
+          ['Date', 'Vch No', 'Type', 'Mode', 'Narration', 'Debit', 'Credit', 'Balance'],
+          ledgerRows.map(({ v, delta, running }) => [
+            v.date, v.vno, v.type, v.mode, v.narration,
+            delta > 0 ? fmtINR(delta) : '-', delta < 0 ? fmtINR(Math.abs(delta)) : '-',
+            fmtINR(Math.abs(running)) + (running >= 0 ? ' Dr' : ' Cr')
+          ])
+        );
+      });
+      main.querySelectorAll('[data-settle-bill]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          db.activeCompanyId = activeParty.companyId;
+          saveDB();
+          ui.voucherType = btn.dataset.settleType;
+          ui.editingVoucherId = null;
+          ui.preselectBillId = btn.dataset.settleBill;
+          const settleAmt = btn.dataset.settleAmt;
+          setView('voucher');
+          setTimeout(() => {
+            const sel = document.getElementById('vfParty');
+            if (sel) {
+              sel.value = activeParty.id;
+              sel.dispatchEvent(new Event('change'));
+              const billEl = document.getElementById('vfAgainstBill');
+              if (billEl) {
+                billEl.value = ui.preselectBillId || btn.dataset.settleBill;
+                billEl.dispatchEvent(new Event('change'));
+              }
+              const amtEl = document.getElementById('vfAmount');
+              if (amtEl && settleAmt) amtEl.value = settleAmt;
+            }
+          }, 15);
+        });
+      });
+
+      document.getElementById('partyDelBtn').addEventListener('click', () => {
+        askConfirm('Delete Party', 'Delete ' + activeParty.name + '? Existing vouchers will remain in Day Book.', () => {
+          db.parties = db.parties.filter(p => p.id !== activeParty.id);
+          ui.selectedPartyId = null;
+          saveDB();
+          showToast('Party deleted.');
+          renderParties(main);
+        });
+      });
+    }
+  }
+
+  // --- 7. Master Control View (All Companies + All Parties Under One Color) ---
+  function renderMasterControl(main) {
+    const compFilter = ui.masterCompFilter || 'ALL';
+    const searchQ = (ui.masterPartySearch || '').toLowerCase();
+    const filteredParties = db.parties.filter(p => {
+      if (compFilter !== 'ALL' && p.companyId !== compFilter) return false;
+      if (searchQ) {
+        const cObj = db.companies.find(x => x.id === p.companyId);
+        const hay = (p.name + ' ' + (p.phone || '') + ' ' + (cObj ? cObj.name : '')).toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    main.innerHTML = `
+      <div class="panel master-panel">
+        <div class="panel-header">
+          <div class="panel-title">Master Control — All Companies (${db.companies.length})</div>
+          <div class="toolbar no-print">
+            <button class="btn btn-sm btn-gold" id="mcAddCompBtn">+ Add / Manage Company</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Company Name</th>
+                <th>FY</th>
+                <th>GSTIN</th>
+                <th class="num">Opening Cash</th>
+                <th class="num">Opening Bank</th>
+                <th>Payment Modes</th>
+                <th class="no-print" style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${db.companies.map(c => {
+                const isAct = c.id === db.activeCompanyId;
+                return `
+                  <tr style="${isAct ? 'background:#fffbeb;' : ''}">
+                    <td><strong>${escHtml(c.name)}</strong> ${isAct ? '<span class="rokad-tag" style="background:#fef3c7;color:#92400e;">ACTIVE</span>' : ''}</td>
+                    <td>${escHtml(c.fy)}</td>
+                    <td><code>${escHtml(c.gstin || '—')}</code></td>
+                    <td class="num">${fmtINR(c.openingCash)}</td>
+                    <td class="num">${fmtINR(c.openingBank)}</td>
+                    <td>${getCompanyPaymentModes(c.id).length} modes</td>
+                    <td class="no-print" style="white-space:nowrap;text-align:right;">
+                      <button class="btn btn-sm" data-mc-modes="${c.id}">Modes</button>
+                      <button class="btn btn-sm btn-gold" data-mc-edit-comp="${c.id}">Edit</button>
+                      ${!isAct ? `<button class="btn btn-sm" data-mc-pick="${c.id}">Select</button>` : ''}
+                      ${db.companies.length > 1 ? `<button class="btn btn-sm btn-danger" data-mc-del-comp="${c.id}">Del</button>` : ''}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel master-panel">
+        <div class="panel-header">
+          <div class="panel-title">Master Control — All Parties (${filteredParties.length})</div>
+          <div class="toolbar no-print">
+            <select id="mcCompFilter">
+              <option value="ALL" ${compFilter === 'ALL' ? 'selected' : ''}>All Companies</option>
+              ${db.companies.map(c => `<option value="${c.id}" ${compFilter === c.id ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('')}
+            </select>
+            <input type="text" id="mcPartySearch" placeholder="Search parties..." value="${escHtml(ui.masterPartySearch || '')}">
+            <button class="btn btn-sm btn-gold" id="mcAddPartyBtn">+ Add Party</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Party Name</th>
+                <th>Company</th>
+                <th>Group (Buy / Sell)</th>
+                <th>Phone</th>
+                <th class="num">Opening Bal</th>
+                <th class="num">Closing Bal</th>
+                <th class="no-print" style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredParties.length ? filteredParties.map(p => {
+                const cObj = db.companies.find(x => x.id === p.companyId);
+                const bal = computePartyBalance(p);
+                return `
+                  <tr>
+                    <td><strong>${escHtml(p.name)}</strong></td>
+                    <td><span class="rokad-tag">${escHtml(cObj ? cObj.name : '')}</span></td>
+                    <td>${escHtml(p.type)}</td>
+                    <td>${escHtml(p.phone || '—')}</td>
+                    <td class="num">${fmtINR(Math.abs(p.openingBalance))} ${p.openingBalance >= 0 ? 'Dr' : 'Cr'}</td>
+                    <td class="num ${bal >= 0 ? 'text-green' : 'text-red'}">${fmtINR(Math.abs(bal))} ${bal >= 0 ? 'Dr' : 'Cr'}</td>
+                    <td class="no-print" style="white-space:nowrap;text-align:right;">
+                      <button class="btn btn-sm btn-gold" data-mc-edit-party="${p.id}">Edit</button>
+                      <button class="btn btn-sm btn-danger" data-mc-del-party="${p.id}">Del</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px;">No parties found.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('mcAddCompBtn').addEventListener('click', () => openCompanyModal());
+    main.querySelectorAll('[data-mc-edit-comp]').forEach(btn => {
+      btn.addEventListener('click', () => openCompanyModal(btn.dataset.mcEditComp));
+    });
+    main.querySelectorAll('[data-mc-modes]').forEach(btn => {
+      btn.addEventListener('click', () => openPaymentModesModal(btn.dataset.mcModes, () => renderMasterControl(main)));
+    });
+    main.querySelectorAll('[data-mc-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        db.activeCompanyId = btn.dataset.mcPick;
+        ui.selectedPartyId = null;
+        saveDB();
+        updateHeader();
+        renderMasterControl(main);
+        showToast('Switched to ' + getActiveCompany().name);
+      });
+    });
+    main.querySelectorAll('[data-mc-del-comp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = db.companies.find(x => x.id === btn.dataset.mcDelComp);
+        if (!c || db.companies.length <= 1) return;
+        askConfirm('Delete Company', 'Delete "' + c.name + '" and all its parties and vouchers?', () => {
+          db.companies = db.companies.filter(x => x.id !== c.id);
+          db.parties = db.parties.filter(p => p.companyId !== c.id);
+          db.vouchers = db.vouchers.filter(v => v.companyId !== c.id);
+          if (db.activeCompanyId === c.id) db.activeCompanyId = db.companies[0].id;
+          saveDB();
+          updateHeader();
+          renderMasterControl(main);
+          showToast('Deleted company: ' + c.name);
+        });
+      });
+    });
+
+    document.getElementById('mcCompFilter').addEventListener('change', e => {
+      ui.masterCompFilter = e.target.value;
+      renderMasterControl(main);
+    });
+    document.getElementById('mcPartySearch').addEventListener('input', e => {
+      ui.masterPartySearch = e.target.value;
+      renderMasterControl(main);
+    });
+    document.getElementById('mcAddPartyBtn').addEventListener('click', () => openPartyModal(null, () => renderMasterControl(main)));
+
+    main.querySelectorAll('[data-mc-edit-party]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = db.parties.find(x => x.id === btn.dataset.mcEditParty);
+        if (p) openPartyModal(p, () => renderMasterControl(main));
+      });
+    });
+    main.querySelectorAll('[data-mc-del-party]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = db.parties.find(x => x.id === btn.dataset.mcDelParty);
+        if (!p) return;
+        askConfirm('Delete Party', 'Delete "' + p.name + '"? Existing vouchers remain in Day Book.', () => {
+          db.parties = db.parties.filter(x => x.id !== p.id);
+          if (ui.selectedPartyId === p.id) ui.selectedPartyId = null;
+          saveDB();
+          renderMasterControl(main);
+          showToast('Deleted party: ' + p.name);
+        });
+      });
+    });
+  }
+
+  // --- Modals ---
+  function openCompanyModal(editingCompId) {
+    const editComp = editingCompId && typeof editingCompId === 'string'
+      ? db.companies.find(c => c.id === editingCompId)
+      : null;
+    const body = document.getElementById('companyModalBody');
+    body.innerHTML = `
+      <div style="margin-bottom:14px;">
+        <label>Select or Edit Company</label>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${db.companies.map(c => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid ${c.id === db.activeCompanyId ? 'var(--tally-teal)' : 'var(--border)'};border-radius:6px;background:${c.id === db.activeCompanyId ? 'var(--tally-teal-light)' : '#fff'};">
+              <div style="min-width:0;flex:1;">
+                <strong>${escHtml(c.name)}</strong>
+                <div style="font-size:11.5px;color:var(--text-muted);">${escHtml(c.fy)}${c.gstin ? ' • ' + escHtml(c.gstin) : ''} • Cash: ${fmtINR(c.openingCash)} • Bank: ${fmtINR(c.openingBank)}</div>
+              </div>
+              <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" class="btn btn-sm" data-modes-comp="${c.id}" title="Manage Modes of Payment">Modes (${getCompanyPaymentModes(c.id).length})</button>
+                <button type="button" class="btn btn-sm" data-edit-comp="${c.id}">Edit</button>
+                ${db.companies.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-del-comp="${c.id}">Del</button>` : ''}
+                <button type="button" class="btn btn-sm ${c.id === db.activeCompanyId ? 'btn-primary' : ''}" data-pick-comp="${c.id}">
+                  ${c.id === db.activeCompanyId ? 'Active' : 'Select'}
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+      <form id="newCompanyForm">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--tally-teal);">${editComp ? 'Edit Company: ' + escHtml(editComp.name) : 'Create New Company'}</div>
+        <div class="form-grid">
+          <div>
+            <label>Company Name</label>
+            <input type="text" id="ncName" placeholder="e.g. Agarwal Logistics" value="${editComp ? escHtml(editComp.name) : ''}" required>
+          </div>
+          <div>
+            <label>Financial Year</label>
+            <input type="text" id="ncFy" value="${editComp ? escHtml(editComp.fy) : 'FY 2026-27'}">
+          </div>
+          <div>
+            <label>Opening Cash (₹)</label>
+            <input type="number" step="0.01" id="ncCash" value="${editComp ? editComp.openingCash : 0}">
+          </div>
+          <div>
+            <label>Opening Bank (₹)</label>
+            <input type="number" step="0.01" id="ncBank" value="${editComp ? editComp.openingBank : 0}">
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>GSTIN (Optional)</label>
+          <input type="text" id="ncGst" placeholder="19XXXXX0000X1Z5" value="${editComp ? escHtml(editComp.gstin || '') : ''}">
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger btn-sm" id="deleteAllDataBtn">Delete All Data</button>
+            <button type="button" class="btn btn-sm" id="resetSampleBtn">Reset Sample Data</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            ${editComp ? '<button type="button" class="btn" id="cancelEditCompBtn">Cancel Edit</button>' : ''}
+            <button type="submit" class="btn btn-primary">${editComp ? 'Save Company Changes' : '+ Create &amp; Switch'}</button>
+          </div>
+        </div>
+      </form>
+    `;
+
+    body.querySelectorAll('[data-pick-comp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        db.activeCompanyId = btn.dataset.pickComp;
+        ui.selectedPartyId = null;
+        saveDB();
+        closeModal('companyModal');
+        updateHeader();
+        render();
+        showToast('Switched to ' + getActiveCompany().name);
+      });
+    });
+
+    body.querySelectorAll('[data-modes-comp]').forEach(btn => {
+      btn.addEventListener('click', () => openPaymentModesModal(btn.dataset.modesComp, () => openCompanyModal(editingCompId)));
+    });
+    body.querySelectorAll('[data-edit-comp]').forEach(btn => {
+      btn.addEventListener('click', () => openCompanyModal(btn.dataset.editComp));
+    });
+
+    body.querySelectorAll('[data-del-comp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = db.companies.find(x => x.id === btn.dataset.delComp);
+        if (!c || db.companies.length <= 1) return;
+        askConfirm('Delete Company', 'Delete "' + c.name + '" and all its parties and vouchers?', () => {
+          db.companies = db.companies.filter(x => x.id !== c.id);
+          db.parties = db.parties.filter(p => p.companyId !== c.id);
+          db.vouchers = db.vouchers.filter(v => v.companyId !== c.id);
+          if (db.activeCompanyId === c.id) db.activeCompanyId = db.companies[0].id;
+          ui.selectedPartyId = null;
+          saveDB();
+          updateHeader();
+          render();
+          openCompanyModal();
+          showToast('Deleted company: ' + c.name);
+        });
+      });
+    });
+
+    const cancelEditCompBtn = document.getElementById('cancelEditCompBtn');
+    if (cancelEditCompBtn) {
+      cancelEditCompBtn.addEventListener('click', () => openCompanyModal());
+    }
+
+    document.getElementById('newCompanyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('ncName').value.trim();
+      if (!name) return;
+      if (editComp) {
+        editComp.name = name;
+        editComp.gstin = document.getElementById('ncGst').value.trim();
+        editComp.fy = document.getElementById('ncFy').value.trim() || 'FY 2026-27';
+        editComp.openingCash = parseFloat(document.getElementById('ncCash').value) || 0;
+        editComp.openingBank = parseFloat(document.getElementById('ncBank').value) || 0;
+        saveDB();
+        updateHeader();
+        render();
+        openCompanyModal();
+        showToast('Updated company: ' + name);
+      } else {
+        const newComp = {
+          id: uid('comp'),
+          name,
+          gstin: document.getElementById('ncGst').value.trim(),
+          fy: document.getElementById('ncFy').value.trim() || 'FY 2026-27',
+          openingCash: parseFloat(document.getElementById('ncCash').value) || 0,
+          openingBank: parseFloat(document.getElementById('ncBank').value) || 0,
+          paymentModes: defaultPaymentModes()
+        };
+        db.companies.push(newComp);
+        db.activeCompanyId = newComp.id;
+        ui.selectedPartyId = null;
+        saveDB();
+        closeModal('companyModal');
+        updateHeader();
+        render();
+        showToast('Created company: ' + name);
+      }
+    });
+
+    document.getElementById('deleteAllDataBtn').addEventListener('click', wipeAllData);
+
+    document.getElementById('resetSampleBtn').addEventListener('click', () => {
+      askConfirm('Reset All Data', 'Restore default sample companies and vouchers? Current local changes will be replaced.', () => {
+        db = createDefaultData();
+        ui.selectedPartyId = null;
+        saveDB();
+        closeModal('companyModal');
+        updateHeader();
+        render();
+        showToast('Restored default data.');
+      });
+    });
+
+    openModal('companyModal');
+  }
+
+  function openPaymentModesModal(companyId, onDone) {
+    const comp = db.companies.find(c => c.id === companyId) || getActiveCompany();
+    const modes = getCompanyPaymentModes(comp.id);
+    document.getElementById('pmModalTitle').textContent = 'Modes of Payment — ' + comp.name;
+    const body = document.getElementById('pmModalBody');
+    body.innerHTML = `
+      <div style="margin-bottom:12px;">
+        <label>Configured Payment Modes for ${escHtml(comp.name)}</label>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${modes.map(m => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;">
+              <div>
+                <strong>${escHtml(m.name)}</strong>
+                <span class="vbadge ${m.group === 'Cash' ? 'vb-receipt' : 'vb-sales'}" style="margin-left:6px;">${escHtml(m.group)} A/c</span>
+              </div>
+              ${modes.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-del-pm="${m.id}">Del</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+      <form id="addPmForm">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--tally-teal);">Add New Mode of Payment</div>
+        <div class="form-grid">
+          <div>
+            <label>Mode Name</label>
+            <input type="text" id="pmName" placeholder="e.g. HDFC Current, UPI, Petty Cash" required>
+          </div>
+          <div>
+            <label>Maps To Account</label>
+            <select id="pmGroup">
+              <option value="Bank">Bank Balance (UPI / NEFT / Cheque / Card)</option>
+              <option value="Cash">Cash-in-Hand (Cash / Petty Cash)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" id="pmCloseBtn">Done</button>
+          <button type="submit" class="btn btn-primary">+ Add Mode</button>
+        </div>
+      </form>
+    `;
+
+    body.querySelectorAll('[data-del-pm]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (modes.length <= 1) return;
+        comp.paymentModes = modes.filter(x => x.id !== btn.dataset.delPm);
+        saveDB();
+        openPaymentModesModal(comp.id, onDone);
+        if (onDone) onDone();
+        showToast('Payment mode removed.');
+      });
+    });
+
+    document.getElementById('pmCloseBtn').addEventListener('click', () => closeModal('paymentModesModal'));
+
+    document.getElementById('addPmForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('pmName').value.trim();
+      if (!name) return;
+      if (modes.some(m => m.name.toLowerCase() === name.toLowerCase())) {
+        showToast('This payment mode already exists for ' + comp.name);
+        return;
+      }
+      comp.paymentModes.push({
+        id: uid('pm'),
+        name,
+        group: document.getElementById('pmGroup').value
+      });
+      saveDB();
+      showToast('Added payment mode: ' + name);
+      openPaymentModesModal(comp.id, onDone);
+      if (onDone) onDone();
+    });
+
+    openModal('paymentModesModal');
+  }
+
+  function openPartyModal(existing, onDone) {
+    const comp = getActiveCompany();
+    const isEdit = !!(existing && existing.id);
+    document.getElementById('partyModalTitle').textContent = isEdit
+      ? 'Edit Party: ' + existing.name
+      : 'Add Party (Buyer / Seller)';
+    const body = document.getElementById('partyModalBody');
+    const curType = isEdit ? existing.type : 'Debtor';
+    body.innerHTML = `
+      <form id="partyForm">
+        <div class="form-grid">
+          <div>
+            <label>Party / Ledger Name</label>
+            <input type="text" id="npName" placeholder="e.g. Metro Traders" value="${isEdit ? escHtml(existing.name) : ''}" required>
+          </div>
+          <div>
+            <label>Party Type (Buy / Sell)</label>
+            <select id="npType">
+              <option value="Debtor" ${curType === 'Debtor' ? 'selected' : ''}>Sundry Debtor (Customer — Sell To)</option>
+              <option value="Creditor" ${curType === 'Creditor' ? 'selected' : ''}>Sundry Creditor (Supplier — Buy From)</option>
+              <option value="Both" ${curType === 'Both' ? 'selected' : ''}>Both (Buy From &amp; Sell To)</option>
+            </select>
+          </div>
+          <div>
+            <label>Phone (Optional)</label>
+            <input type="text" id="npPhone" placeholder="98300..." value="${isEdit ? escHtml(existing.phone || '') : ''}">
+          </div>
+          <div>
+            <label>Opening Balance (₹, +Dr / -Cr)</label>
+            <input type="number" step="0.01" id="npOpen" value="${isEdit ? (existing.openingBalance || 0) : 0}">
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" data-close="partyModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? 'Save Party Changes' : 'Save Party'}</button>
+        </div>
+      </form>
+    `;
+    body.querySelector('[data-close="partyModal"]').addEventListener('click', () => closeModal('partyModal'));
+    document.getElementById('partyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('npName').value.trim();
+      if (!name) return;
+      if (isEdit) {
+        existing.name = name;
+        existing.type = document.getElementById('npType').value;
+        existing.phone = document.getElementById('npPhone').value.trim();
+        existing.openingBalance = parseFloat(document.getElementById('npOpen').value) || 0;
+        ui.selectedPartyId = existing.id;
+        saveDB();
+        closeModal('partyModal');
+        showToast('Updated party: ' + name);
+        if (onDone) onDone(existing);
+      } else {
+        const p = {
+          id: uid('p'),
+          companyId: comp.id,
+          name,
+          type: document.getElementById('npType').value,
+          phone: document.getElementById('npPhone').value.trim(),
+          openingBalance: parseFloat(document.getElementById('npOpen').value) || 0
+        };
+        db.parties.push(p);
+        ui.selectedPartyId = p.id;
+        saveDB();
+        closeModal('partyModal');
+        showToast('Added party: ' + name);
+        if (onDone) onDone(p);
+      }
+    });
+    openModal('partyModal');
+  }
+
+  function openBackupModal() {
+    const comp = getActiveCompany();
+    const body = document.getElementById('backupModalBody');
+    body.innerHTML = `
+      <p style="margin-top:0;color:var(--text-muted);font-size:13px;">
+        All data is stored locally in your browser. Download a JSON backup for safekeeping or transfer between your Windows PC and Android phone.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button class="btn btn-primary" id="bkDownloadJson">Download Full JSON Backup</button>
+        <button class="btn" id="bkExportCompanyXlsx">Export ${escHtml(comp.name)} (.xlsx)</button>
+        <button class="btn" id="bkExportCompanyPdf">Export ${escHtml(comp.name)} (.pdf)</button>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;">
+        <label>Restore from JSON Backup File</label>
+        <input type="file" id="bkImportFile" accept=".json">
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--text-muted);">Erase all companies, parties, and vouchers:</span>
+        <button type="button" class="btn btn-danger btn-sm" id="bkDeleteAllBtn">Delete All Data Completely</button>
+      </div>
+    `;
+    document.getElementById('bkDeleteAllBtn').addEventListener('click', wipeAllData);
+    document.getElementById('bkDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      triggerDownload(blob, 'TallyFlow_Backup_' + TODAY + '.json');
+      showToast('JSON backup downloaded.');
+    });
+    document.getElementById('bkExportCompanyXlsx').addEventListener('click', () => {
+      const vs = getCompanyVouchers(comp.id);
+      exportXLSX(comp.name.replace(/\W+/g, '_') + '_Vouchers.xlsx',
+        comp.name + ' - All Vouchers',
+        ['Date', 'Voucher No', 'Type', 'Party / Account', 'Mode', 'Against Bill', 'Discount', 'Narration', 'Amount (INR)'],
+        vs.map(v => [v.date, v.vno, v.type, getPartyName(v.partyId), v.mode, v.againstBillNo || '', Number(v.discount) || 0, v.narration, Number(v.amount) || 0])
+      );
+    });
+    document.getElementById('bkExportCompanyPdf').addEventListener('click', () => {
+      const vs = getCompanyVouchers(comp.id);
+      exportPDF(comp.name.replace(/\W+/g, '_') + '_Vouchers.pdf',
+        comp.name + ' - Voucher Register',
+        'Total Vouchers: ' + vs.length + ' | Generated: ' + TODAY,
+        ['Date', 'Vch No', 'Type', 'Party / Account', 'Mode', 'Narration', 'Amount'],
+        vs.map(v => [v.date, v.vno, v.type, getPartyName(v.partyId), v.mode, v.narration, fmtINR(v.amount)])
+      );
+    });
+    document.getElementById('bkImportFile').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !Array.isArray(parsed.companies) || !Array.isArray(parsed.vouchers)) {
+            showToast('Invalid TallyFlow backup file.');
+            return;
+          }
+          db = parsed;
+          saveDB();
+          closeModal('backupModal');
+          updateHeader();
+          render();
+          showToast('Backup restored successfully.');
+        } catch (err) {
+          showToast('Could not parse JSON backup.');
+        }
+      };
+      reader.readAsText(file);
+    });
+    openModal('backupModal');
+  }
+
+  // --- Pure-JS Offline .XLSX (OOXML ZIP Store) & .PDF 1.4 Generators ---
+  function xmlEsc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function colLetter(idx) {
+    let s = '';
+    let n = idx + 1;
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (let k = 0; k < 8; k++) {
+        c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+      }
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function buildZipStore(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    files.forEach(f => {
+      const nameBytes = enc.encode(f.name);
+      const dataBytes = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+      const crc = crc32(dataBytes);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lhv = new DataView(lh.buffer);
+      lhv.setUint32(0, 0x04034b50, true);
+      lhv.setUint16(4, 20, true);
+      lhv.setUint16(6, 0x0800, true);
+      lhv.setUint16(8, 0, true); // Store
+      lhv.setUint16(10, 0, true);
+      lhv.setUint16(12, 0, true);
+      lhv.setUint32(14, crc, true);
+      lhv.setUint32(18, dataBytes.length, true);
+      lhv.setUint32(22, dataBytes.length, true);
+      lhv.setUint16(26, nameBytes.length, true);
+      lhv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      localParts.push(lh, dataBytes);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const chv = new DataView(ch.buffer);
+      chv.setUint32(0, 0x02014b50, true);
+      chv.setUint16(4, 20, true);
+      chv.setUint16(6, 20, true);
+      chv.setUint16(8, 0x0800, true);
+      chv.setUint16(10, 0, true);
+      chv.setUint16(12, 0, true);
+      chv.setUint16(14, 0, true);
+      chv.setUint32(16, crc, true);
+      chv.setUint32(20, dataBytes.length, true);
+      chv.setUint32(24, dataBytes.length, true);
+      chv.setUint16(28, nameBytes.length, true);
+      chv.setUint16(30, 0, true);
+      chv.setUint16(32, 0, true);
+      chv.setUint16(34, 0, true);
+      chv.setUint16(36, 0, true);
+      chv.setUint32(38, 0, true);
+      chv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+
+      centralParts.push(ch);
+      offset += lh.length + dataBytes.length;
+    });
+
+    const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+  }
+
+  function exportXLSX(filename, sheetTitle, headers, rows) {
+    const allRows = [
+      [sheetTitle],
+      headers,
+      ...rows
+    ];
+
+    const sheetRowsXml = allRows.map((row, rIdx) => {
+      const rNum = rIdx + 1;
+      const cellsXml = row.map((val, cIdx) => {
+        const ref = colLetter(cIdx) + rNum;
+        const style = rIdx <= 1 ? ' s="1"' : '';
+        if (typeof val === 'number' && !isNaN(val) && rIdx >= 2) {
+          return `<c r="${ref}"${style}><v>${val}</v></c>`;
+        }
+        return `<c r="${ref}" t="inlineStr"${style}><is><t>${xmlEsc(val)}</t></is></c>`;
+      }).join('');
+      return `<row r="${rNum}">${cellsXml}</row>`;
+    }).join('');
+
+    const colsXml = headers.map((h, i) => {
+      const maxLen = Math.max(12, String(h).length + 4, ...rows.map(r => String(r[i] == null ? '' : r[i]).length + 2));
+      return `<col min="${i + 1}" max="${i + 1}" width="${Math.min(42, maxLen)}" customWidth="1"/>`;
+    }).join('');
+
+    const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<cols>' + colsXml + '</cols>' +
+      '<sheetData>' + sheetRowsXml + '</sheetData>' +
+      '</worksheet>';
+
+    const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2">' +
+      '<font><sz val="11"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FF0F4C5C"/><name val="Calibri"/></font>' +
+      '</fonts>' +
+      '<fills count="3">' +
+      '<fill><patternFill patternType="none"/></fill>' +
+      '<fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFE6F2F5"/></patternFill></fill>' +
+      '</fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="2">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+      '</cellXfs>' +
+      '</styleSheet>';
+
+    const workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets>' +
+      '</workbook>';
+
+    const wbRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+
+    const rootRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+
+    const contentTypesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+
+    const blob = buildZipStore([
+      { name: '[Content_Types].xml', data: contentTypesXml },
+      { name: '_rels/.rels', data: rootRelsXml },
+      { name: 'xl/workbook.xml', data: workbookXml },
+      { name: 'xl/_rels/workbook.xml.rels', data: wbRelsXml },
+      { name: 'xl/styles.xml', data: stylesXml },
+      { name: 'xl/worksheets/sheet1.xml', data: sheetXml }
+    ]);
+
+    triggerDownload(blob, filename);
+    showToast('Downloaded Excel: ' + filename);
+  }
+
+  function pdfStr(s) {
+    return String(s == null ? '' : s)
+      .replace(/₹/g, 'Rs. ')
+      .replace(/[^\x20-\x7E]/g, ' ')
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
+  }
+
+  function exportPDF(filename, title, subtitle, headers, rows) {
+    const pageW = 842, pageH = 595; // A4 Landscape
+    const marginX = 34;
+    const usableW = pageW - marginX * 2;
+    const colCount = headers.length;
+    const colW = usableW / colCount;
+    const maxChars = Math.max(8, Math.floor(colW / 5.2));
+
+    function trunc(txt) {
+      const s = pdfStr(txt);
+      return s.length > maxChars ? s.slice(0, maxChars - 2) + '..' : s;
+    }
+
+    const pagesContent = [];
+    let cmds = [];
+    let y = pageH - 42;
+
+    function startPage() {
+      cmds = [];
+      y = pageH - 40;
+      cmds.push('0.06 0.30 0.36 rg 34 ' + (y - 6) + ' ' + usableW + ' 24 re f');
+      cmds.push('1 1 1 rg BT /F2 12 Tf 42 ' + (y + 2) + ' Td (' + pdfStr(title) + ') Tj ET');
+      y -= 22;
+      cmds.push('0.25 0.30 0.38 rg BT /F1 9 Tf 36 ' + y + ' Td (' + pdfStr(subtitle) + ') Tj ET');
+      y -= 18;
+      // Header row
+      cmds.push('0.94 0.96 0.98 rg 34 ' + (y - 4) + ' ' + usableW + ' 16 re f');
+      cmds.push('0.06 0.30 0.36 rg');
+      headers.forEach((h, i) => {
+        const x = marginX + 4 + i * colW;
+        cmds.push('BT /F2 8.5 Tf ' + x.toFixed(1) + ' ' + y + ' Td (' + trunc(h) + ') Tj ET');
+      });
+      y -= 18;
+      cmds.push('0 0 0 rg');
+    }
+
+    startPage();
+    rows.forEach((r, rIdx) => {
+      if (y < 42) {
+        pagesContent.push(cmds.join('\n'));
+        startPage();
+      }
+      if (rIdx % 2 === 1) {
+        cmds.push('0.98 0.98 0.99 rg 34 ' + (y - 3) + ' ' + usableW + ' 14 re f 0 0 0 rg');
+      }
+      r.forEach((cell, i) => {
+        const x = marginX + 4 + i * colW;
+        cmds.push('BT /F1 8 Tf ' + x.toFixed(1) + ' ' + y + ' Td (' + trunc(cell) + ') Tj ET');
+      });
+      y -= 15;
+    });
+    pagesContent.push(cmds.join('\n'));
+
+    // Build PDF 1.4 objects
+    const objects = [];
+    const pageObjNums = [];
+    // 1: Catalog, 2: Pages, 3: F1 Helvetica, 4: F2 Helvetica-Bold
+    objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    objects.push(''); // placeholder for 2 0 obj
+    objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+    objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
+
+    let nextObj = 5;
+    pagesContent.forEach(streamStr => {
+      const pageObj = nextObj++;
+      const contObj = nextObj++;
+      pageObjNums.push(pageObj);
+      objects.push(
+        pageObj + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] ' +
+        '/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + contObj + ' 0 R >>\nendobj\n'
+      );
+      objects.push(
+        contObj + ' 0 obj\n<< /Length ' + streamStr.length + ' >>\nstream\n' + streamStr + '\nendstream\nendobj\n'
+      );
+    });
+
+    objects[1] = '2 0 obj\n<< /Type /Pages /Kids [' + pageObjNums.map(n => n + ' 0 R').join(' ') + '] /Count ' + pageObjNums.length + ' >>\nendobj\n';
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach(obj => {
+      offsets.push(pdf.length);
+      pdf += obj;
+    });
+    const xrefPos = pdf.length;
+    pdf += 'xref\n0 ' + (objects.length + 1) + '\n';
+    pdf += '0000000000 65535 f \n';
+    for (let i = 1; i <= objects.length; i++) {
+      pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+    pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    triggerDownload(blob, filename);
+    showToast('Downloaded PDF: ' + filename);
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // --- Global Event Listeners & Tally Keyboard Shortcuts ---
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => setView(tab.dataset.view));
+  });
+
+  document.querySelectorAll('.fkey-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.action;
+      if (act.startsWith('voucher:')) setView('voucher', { voucherType: act.split(':')[1] });
+      else if (act.startsWith('view:')) setView(act.split(':')[1]);
+      else if (act === 'modal:company') openCompanyModal();
+      else if (act === 'modal:backup') openBackupModal();
+      else if (act === 'refresh') refreshApp();
+      else if (act === 'print') window.print();
+    });
+  });
+
+  document.getElementById('btnSwitchCompany').addEventListener('click', openCompanyModal);
+  function refreshApp() {
+    db = loadDB();
+    updateHeader();
+    render();
+    showToast('Screen refreshed with latest data.');
+  }
+  document.getElementById('btnQuickBackup').addEventListener('click', openBackupModal);
+  document.getElementById('btnRefreshApp').addEventListener('click', refreshApp);
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+  document.getElementById('confirmOkBtn').addEventListener('click', () => {
+    closeModal('confirmModal');
+    if (confirmCallback) {
+      const fn = confirmCallback;
+      confirmCallback = null;
+      fn();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      ['companyModal', 'paymentModesModal', 'partyModal', 'backupModal', 'confirmModal'].forEach(closeModal);
+      return;
+    }
+    if (e.key === 'F3') { e.preventDefault(); openCompanyModal(); }
+    else if (e.key === 'F4') { e.preventDefault(); setView('voucher', { voucherType: 'Contra' }); }
+    else if (e.key === 'F5') { e.preventDefault(); setView('voucher', { voucherType: 'Payment' }); }
+    else if (e.key === 'F6') { e.preventDefault(); setView('voucher', { voucherType: 'Receipt' }); }
+    else if (e.key === 'F7') { e.preventDefault(); setView('voucher', { voucherType: 'Journal' }); }
+    else if (e.key === 'F8') { e.preventDefault(); setView('voucher', { voucherType: 'Sales' }); }
+    else if (e.key === 'F9') { e.preventDefault(); setView('voucher', { voucherType: 'Purchase' }); }
+    else if (e.key === 'F10') { e.preventDefault(); setView('master'); }
+    else if (e.altKey && (e.key === 'e' || e.key === 'E')) { e.preventDefault(); openBackupModal(); }
+  });
+
+  window.addEventListener('resize', () => {
+    if (ui.view === 'gateway') drawCashFlowChart(getActiveCompany());
+  });
+
+  // Boot
+  updateHeader();
+  render();
+})();
+</script>
+</body>
+</html>

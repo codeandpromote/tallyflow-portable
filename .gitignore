@@ -1,0 +1,17 @@
+# PyInstaller output
+build/
+dist/
+*.spec
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Live books - never commit anyone's ledgers
+Data/
+*.tfbak
+TallyFlow_Backup_*.json
+
+# OS
+.DS_Store
+Thumbs.db

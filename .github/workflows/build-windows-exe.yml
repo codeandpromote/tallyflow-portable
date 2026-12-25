@@ -1,0 +1,168 @@
+name: Build TallyFlow EXE
+
+# Builds the portable Windows executable on a real Windows runner, so no
+# Windows PC of your own is needed. Run it by hand from the Actions tab,
+# or push a version tag (v3.0, v3.1 ...) to get a downloadable Release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package style"
+        type: choice
+        default: onefile
+        options:
+          - onefile
+          - onedir
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- tests
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Rebuild the application page from source
+        run: python src/build_app.py
+
+      - name: Password and encrypted storage
+        run: python src/test_host.py
+
+      - name: Accounting engine
+        run: node src/test_engine.js
+
+      - name: Every screen renders
+        run: node src/test_render.js
+
+      - name: Nothing lost from the original build
+        run: python src/test_parity.py
+
+  # ---------------------------------------------------------------- build
+  build:
+    name: Build EXE (Windows)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+
+      - name: Rebuild the application page from source
+        run: python src/build_app.py
+
+      - name: Re-run the storage self-test on Windows
+        run: python src/test_host.py
+
+      - name: Decide package style
+        id: style
+        shell: bash
+        run: |
+          STYLE="${{ github.event.inputs.package }}"
+          if [ -z "$STYLE" ]; then STYLE="onefile"; fi
+          echo "flag=--$STYLE" >> "$GITHUB_OUTPUT"
+          echo "name=$STYLE"   >> "$GITHUB_OUTPUT"
+          echo "Building $STYLE"
+
+      - name: Build TallyFlow.exe
+        run: >
+          python -m PyInstaller ${{ steps.style.outputs.flag }}
+          --windowed --clean --noupx
+          --name TallyFlow
+          --add-data "app/index.html;."
+          --exclude-module numpy --exclude-module pandas
+          --exclude-module matplotlib --exclude-module PIL
+          --exclude-module unittest --exclude-module pydoc
+          src/tallyflow_host.py
+
+      - name: Confirm the page really is inside the EXE
+        shell: pwsh
+        run: |
+          $exe = if (Test-Path "dist\TallyFlow.exe") { "dist\TallyFlow.exe" } else { "dist\TallyFlow\TallyFlow.exe" }
+          if (-not (Test-Path $exe)) { throw "TallyFlow.exe was not produced" }
+          $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+          Write-Host "Built $exe ($size MB)"
+          if ((Get-Item $exe).Length -lt 2MB) { throw "The EXE is suspiciously small" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          Write-Host "SHA256: $hash"
+          "$hash  TallyFlow.exe" | Out-File -Encoding ascii dist\TallyFlow.exe.sha256.txt
+
+      - name: Smoke-test the EXE on the runner
+        shell: pwsh
+        run: |
+          # No browser on the runner, so the app window cannot open. We only
+          # check the program starts, creates its encrypted store and exits
+          # cleanly instead of crashing on launch.
+          $exe = if (Test-Path "dist\TallyFlow.exe") { "dist\TallyFlow.exe" } else { "dist\TallyFlow\TallyFlow.exe" }
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 25
+          $dir = Split-Path $exe -Parent
+          if (-not (Test-Path "$dir\Data")) {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            throw "The program did not create its Data folder"
+          }
+          Write-Host "Started cleanly and created its Data folder."
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$dir\Data" -ErrorAction SilentlyContinue
+
+      - name: Package the folder build
+        if: steps.style.outputs.name == 'onedir'
+        shell: pwsh
+        run: Compress-Archive -Path dist\TallyFlow\* -DestinationPath dist\TallyFlow-folder.zip
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TallyFlow-${{ steps.style.outputs.name }}
+          retention-days: 90
+          if-no-files-found: error
+          path: |
+            dist/TallyFlow.exe
+            dist/TallyFlow.exe.sha256.txt
+            dist/TallyFlow-folder.zip
+            README.txt
+
+      - name: Attach to the Release when a version tag is pushed
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILES="README.txt"
+          [ -f dist/TallyFlow.exe ] && FILES="$FILES dist/TallyFlow.exe dist/TallyFlow.exe.sha256.txt"
+          [ -f dist/TallyFlow-folder.zip ] && FILES="$FILES dist/TallyFlow-folder.zip"
+          gh release create "${GITHUB_REF_NAME}" $FILES \
+            --title "TallyFlow Portable ${GITHUB_REF_NAME}" \
+            --notes "Portable, password-protected TallyFlow for Windows.
+
+          Download **TallyFlow.exe**, copy it to your pendrive and double-click it.
+          On first run it asks you to create a master password. Write it down:
+          your books are encrypted with it and there is no reset.
+
+          See README.txt for backups, the WhatsApp message and the keyboard shortcuts."

@@ -1,0 +1,210 @@
+
+  /* ===================================================================
+     TallyFlow Portable additions
+     Everything above this line is the original stylesheet, unchanged.
+     =================================================================== */
+
+  /* --- Lock screen ------------------------------------------------- */
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: linear-gradient(160deg, var(--tally-teal-dark) 0%, var(--tally-teal) 60%, #0b3b47 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .lock-screen[hidden] { display: none; }
+  .lock-card {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    overflow: hidden;
+    border-top: 4px solid var(--tally-gold);
+  }
+  .lock-head {
+    padding: 22px 24px 6px;
+    text-align: center;
+  }
+  .lock-badge {
+    background: var(--tally-gold);
+    color: #1e293b;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    letter-spacing: 0.5px;
+    display: inline-block;
+  }
+  .lock-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--tally-teal);
+    margin: 12px 0 4px;
+  }
+  .lock-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .lock-body { padding: 8px 24px 22px; }
+  .lock-body label { margin-top: 12px; }
+  .lock-error {
+    background: var(--red-bg);
+    border: 1px solid #fecaca;
+    color: var(--red);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  .lock-note {
+    background: var(--tally-gold-bg);
+    border: 1px solid #fde68a;
+    color: #78350f;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 12px;
+  }
+  .lock-actions {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lock-foot {
+    border-top: 1px solid var(--border);
+    padding: 11px 24px;
+    background: #f8fafc;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pw-strength {
+    height: 4px;
+    border-radius: 3px;
+    background: #e2e8f0;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .pw-strength span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--red);
+    transition: width 0.18s, background 0.18s;
+  }
+
+  /* --- Save state pill in the top bar ------------------------------ */
+  .save-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .save-pill.saved  { background: rgba(16,185,129,0.18); color: #a7f3d0; border-color: rgba(16,185,129,0.4); }
+  .save-pill.saving { background: rgba(245,158,11,0.2);  color: #fde68a; border-color: rgba(245,158,11,0.45); }
+  .save-pill.error  { background: rgba(239,68,68,0.22);  color: #fecaca; border-color: rgba(239,68,68,0.5); }
+
+  /* --- WhatsApp message composer ----------------------------------- */
+  .wa-preview {
+    width: 100%;
+    min-height: 260px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    resize: vertical;
+  }
+  .wa-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .wa-stat-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 11px;
+    margin-bottom: 10px;
+  }
+  .btn-wa {
+    background: #25d366;
+    color: #04301a;
+    border-color: #1da851;
+    font-weight: 700;
+  }
+  .btn-wa:hover { background: #1ebe5a; }
+
+  /* --- Books integrity report -------------------------------------- */
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 4px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+  }
+  .check-row:last-child { border-bottom: none; }
+  .check-mark {
+    font-weight: 800;
+    font-size: 12px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .check-pass { background: var(--green-bg); color: var(--green); }
+  .check-warn { background: var(--tally-gold-bg); color: #b45309; }
+  .check-fail { background: var(--red-bg); color: var(--red); }
+  .check-detail {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* --- Misc -------------------------------------------------------- */
+  .danger-zone {
+    border: 1px solid #fecaca;
+    background: var(--red-bg);
+    border-radius: 6px;
+    padding: 11px 12px;
+    margin-top: 12px;
+  }
+  .storage-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    word-break: break-all;
+  }
+  .pending-pill {
+    display: inline-block;
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 8px;
+    margin-left: 6px;
+  }
+
+  @media print {
+    .lock-screen { display: none !important; }
+  }

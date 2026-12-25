@@ -1,0 +1,231 @@
+<body>
+
+<!-- ============================ Lock Screen ============================ -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-head">
+      <div class="lock-badge">TALLYFLOW</div>
+      <div class="lock-title" id="lockTitle">Unlock Your Books</div>
+      <div class="lock-sub" id="lockSub">Enter the master password for this drive.</div>
+    </div>
+    <div class="lock-body">
+      <form id="lockForm" autocomplete="off">
+        <label for="lockPw1" id="lockPw1Label">Master Password</label>
+        <input type="password" id="lockPw1" autocomplete="current-password" autofocus>
+        <div class="pw-strength" id="lockStrengthWrap" hidden><span id="lockStrengthBar"></span></div>
+
+        <div id="lockConfirmWrap" hidden>
+          <label for="lockPw2">Confirm Password</label>
+          <input type="password" id="lockPw2" autocomplete="new-password">
+        </div>
+
+        <div class="lock-note" id="lockFirstRunNote" hidden>
+          <strong>Write this password down and keep it safe.</strong>
+          Your books are encrypted with it. Nobody — including this program —
+          can open them without it, and there is no reset.
+        </div>
+
+        <div class="lock-error" id="lockError" hidden></div>
+
+        <div class="lock-actions">
+          <button type="submit" class="btn btn-primary" id="lockSubmitBtn">Unlock</button>
+          <button type="button" class="btn" id="lockRestoreBtn" hidden>Restore From a Backup File Instead</button>
+        </div>
+      </form>
+    </div>
+    <div class="lock-foot">
+      <span id="lockStorageNote">Offline • Encrypted on this drive</span>
+      <span id="lockVersionNote">TallyFlow Portable</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ Application ============================ -->
+<div class="app-shell" id="appShell" hidden>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">TALLYFLOW</div>
+      <div>
+        <div class="brand-title">Daily Ledger &amp; Cash Flow</div>
+        <span class="brand-sub" id="activeFyLabel">FY 2026-27 • 100% Offline Local Storage</span>
+      </div>
+    </div>
+    <div class="company-bar">
+      <span class="save-pill saved" id="savePill">Saved</span>
+      <button class="company-pill" id="btnSwitchCompany" title="Switch or Manage Companies (F3)">
+        <span id="activeCompanyName">Loading...</span>
+        <span class="key-hint">F3</span>
+      </button>
+      <button class="company-pill" id="btnWhatsApp" title="Copy a pending-payment message for WhatsApp (Alt+W)">
+        <span>WhatsApp Summary</span>
+        <span class="key-hint">Alt+W</span>
+      </button>
+      <button class="company-pill" id="btnQuickBackup" title="Backup / Restore / Excel (.xlsx) / PDF (Alt+E)">
+        <span>Backup / Export</span>
+        <span class="key-hint">Alt+E</span>
+      </button>
+      <button class="company-pill" id="btnRefreshApp" title="Refresh Screen &amp; Recalculate Balances">
+        <span>&#x21bb; Refresh</span>
+      </button>
+      <button class="company-pill" id="btnLockApp" title="Lock the books (Ctrl+L)">
+        <span>&#x1f512; Lock</span>
+        <span class="key-hint">Ctrl+L</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs no-print" id="navTabs">
+    <button class="nav-tab active" data-view="gateway">Gateway</button>
+    <button class="nav-tab" data-view="voucher">Voucher Entry</button>
+    <button class="nav-tab" data-view="daybook">Day Book</button>
+    <button class="nav-tab" data-view="cashbook">Cash &amp; Bank Book</button>
+    <button class="nav-tab" data-view="cashflow">Cash Flow</button>
+    <button class="nav-tab" data-view="rokad">Rokad Sheet</button>
+    <button class="nav-tab" data-view="parties">Party Ledgers</button>
+    <button class="nav-tab" data-view="outstanding">Outstanding</button>
+  </nav>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <main class="main-content" id="mainContent">
+      <!-- Views rendered dynamically -->
+    </main>
+
+    <!-- Tally Right Shortcut Bar -->
+    <aside class="tally-sidebar no-print">
+      <div class="sidebar-section-label">Vouchers</div>
+      <button class="fkey-btn" data-action="voucher:Contra"><span class="fkey-code">F4</span> Contra</button>
+      <button class="fkey-btn" data-action="voucher:Payment"><span class="fkey-code">F5</span> Payment</button>
+      <button class="fkey-btn" data-action="voucher:Receipt"><span class="fkey-code">F6</span> Money Received</button>
+      <button class="fkey-btn" data-action="voucher:Journal"><span class="fkey-code">F7</span> Journal</button>
+      <button class="fkey-btn" data-action="voucher:Sales"><span class="fkey-code">F8</span> Sales</button>
+      <button class="fkey-btn" data-action="voucher:Purchase"><span class="fkey-code">F9</span> Purchase</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label">Registers</div>
+      <button class="fkey-btn" data-action="view:daybook"><span class="fkey-code">Alt+D</span> Day Book</button>
+      <button class="fkey-btn" data-action="view:cashbook"><span class="fkey-code">Alt+C</span> Cash Book</button>
+      <button class="fkey-btn" data-action="view:cashflow"><span class="fkey-code">Alt+F</span> Cash Flow</button>
+      <button class="fkey-btn" data-action="view:rokad"><span class="fkey-code">Alt+R</span> Rokad Sheet</button>
+      <button class="fkey-btn" data-action="view:parties"><span class="fkey-code">Alt+L</span> Ledgers</button>
+      <button class="fkey-btn" data-action="view:outstanding"><span class="fkey-code">Alt+O</span> Outstanding</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label">Share</div>
+      <button class="fkey-btn" data-action="modal:whatsapp"><span class="fkey-code">Alt+W</span> WhatsApp Text</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label" style="color:#b45309;">Master Control</div>
+      <button class="fkey-btn master-ctrl-btn" data-action="view:master"><span class="fkey-code master-ctrl-code">F10</span> Master Control</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-label">System</div>
+      <button class="fkey-btn" data-action="modal:company"><span class="fkey-code">F3</span> Company</button>
+      <button class="fkey-btn" data-action="modal:backup"><span class="fkey-code">Alt+E</span> Export</button>
+      <button class="fkey-btn" data-action="refresh"><span class="fkey-code">&#x21bb;</span> Refresh</button>
+      <button class="fkey-btn" data-action="print"><span class="fkey-code">Ctrl+P</span> Print</button>
+      <button class="fkey-btn" data-action="lock"><span class="fkey-code">Ctrl+L</span> Lock</button>
+    </aside>
+  </div>
+</div>
+
+<!-- Company Modal (F3) -->
+<div class="modal-backdrop" id="companyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Company Management (F3)</h3>
+      <button class="modal-close" data-close="companyModal">&times;</button>
+    </div>
+    <div class="modal-body" id="companyModalBody"></div>
+  </div>
+</div>
+
+<!-- Payment Modes Modal -->
+<div class="modal-backdrop" id="paymentModesModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="pmModalTitle">Payment Modes</h3>
+      <button class="modal-close" data-close="paymentModesModal">&times;</button>
+    </div>
+    <div class="modal-body" id="pmModalBody"></div>
+  </div>
+</div>
+
+<!-- Party Modal -->
+<div class="modal-backdrop" id="partyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="partyModalTitle">Add Party Ledger</h3>
+      <button class="modal-close" data-close="partyModal">&times;</button>
+    </div>
+    <div class="modal-body" id="partyModalBody"></div>
+  </div>
+</div>
+
+<!-- Backup / Export Modal -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Backup, Restore, Excel (.xlsx) &amp; PDF Export</h3>
+      <button class="modal-close" data-close="backupModal">&times;</button>
+    </div>
+    <div class="modal-body" id="backupModalBody"></div>
+  </div>
+</div>
+
+<!-- WhatsApp Message Modal -->
+<div class="modal-backdrop" id="whatsappModal">
+  <div class="modal-card" style="max-width:620px;">
+    <div class="modal-head">
+      <h3 id="waModalTitle">Pending Payment Message</h3>
+      <button class="modal-close" data-close="whatsappModal">&times;</button>
+    </div>
+    <div class="modal-body" id="waModalBody"></div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-backdrop" id="passwordModal">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-head">
+      <h3>Change Master Password</h3>
+      <button class="modal-close" data-close="passwordModal">&times;</button>
+    </div>
+    <div class="modal-body" id="passwordModalBody"></div>
+  </div>
+</div>
+
+<!-- Confirm Modal (replaces browser confirm()) -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-head">
+      <h3 id="confirmTitle">Confirm Action</h3>
+      <button class="modal-close" data-close="confirmModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage" style="margin:0;"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="confirmModal">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt Modal (replaces browser prompt()) -->
+<div class="modal-backdrop" id="promptModal">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 id="promptTitle">Enter Value</h3>
+      <button class="modal-close" data-close="promptModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="promptMessage" style="margin:0 0 10px;"></p>
+      <input type="text" id="promptInput">
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="promptModal">Cancel</button>
+      <button class="btn btn-primary" id="promptOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
